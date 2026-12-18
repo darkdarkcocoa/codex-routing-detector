@@ -661,6 +661,49 @@ class RunProbeNotes(unittest.TestCase):
         self.assertEqual(p.responses[0].kind, "warmup")
         self.assertEqual(p.verdict(), "UNKNOWN")  # a warm-up alone still proves nothing about the turn
 
+    def test_single_turn_without_warmup_is_ok(self):
+        # Codex CLI 0.179+ skips the separate `generate: false` warm-up in `codex exec` and sends
+        # the turn directly with `previous_response_id: null` and real output.
+        p = self._run([
+            self._frame({"type": "response.created", "response": {
+                "id": "resp_only", "model": "gpt-6-astra", "status": "in_progress",
+                "previous_response_id": None, "output": [], "usage": None}}),
+            self._frame({"type": "response.output_text.delta", "delta": "pong"}),
+            self._frame({"type": "response.completed", "response": {
+                "id": "resp_only", "model": "gpt-6-astra", "status": "completed",
+                "previous_response_id": None,
+                "output": [{"type": "message", "role": "assistant", "status": "completed",
+                            "content": [{"type": "output_text", "text": "pong"}]}],
+                "usage": {"input_tokens": 15461, "output_tokens": 5, "total_tokens": 15466}}}),
+        ])
+        self.assertEqual([r.kind for r in p.responses], ["turn"])
+        self.assertEqual(p.verdict(), "ok")
+        self.assertFalse(any("only the warm-up" in n for n in p.notes), p.notes)
+        overall, code, _ = cmc.summarize([p])
+        self.assertEqual((overall, code), ("OK", 0))
+
+    def test_single_turn_without_warmup_rerouted_is_labeled_turn(self):
+        p = self._run([
+            self._frame({"type": "response.completed", "response": {
+                "id": "resp_only", "model": "gpt-6-luna", "status": "completed",
+                "previous_response_id": None,
+                "output": [{"type": "message", "role": "assistant", "status": "completed",
+                            "content": [{"type": "output_text", "text": "pong"}]}],
+                "usage": {"input_tokens": 15000, "output_tokens": 5}}}),
+        ])
+        self.assertEqual([r.kind for r in p.responses], ["turn"])
+        self.assertEqual(p.verdict(), "REROUTED")
+        self.assertFalse(any("rests on the warm-up" in n for n in p.notes), p.notes)
+
+    def test_explicit_generate_false_prewarm_never_counts_as_turn(self):
+        p = self._run([self._frame({"type": "response.completed", "response": {
+                           "id": "resp_w", "model": "gpt-6-astra", "status": "completed",
+                           "generate": False,
+                           "usage": {"input_tokens": 2, "output_tokens": 1}}})],
+                      timed_out=True)
+        self.assertEqual(p.responses[0].kind, "warmup")
+        self.assertEqual(p.verdict(), "UNKNOWN")
+
     def test_warmup_only_is_unknown_with_note(self):
         p = self._run([self._frame({"type": "response.created", "response": {"id": "resp_w", "model": "gpt-6-astra", "status": "in_progress"}}),
                        self._frame({"type": "response.completed", "response": {"id": "resp_w", "model": "gpt-6-astra", "status": "completed"}})],

@@ -282,6 +282,8 @@ class ResponseCollector:
         self.by_id: Dict[str, ResponseRecord] = {}
         self.order: List[str] = []
         self.stream_errors: List[Tuple[Optional[str], Optional[str]]] = []
+        self._prewarm: set = set()
+        self._has_output: set = set()
 
     @property
     def records(self) -> List[ResponseRecord]:
@@ -304,6 +306,11 @@ class ResponseCollector:
                 )
                 self.by_id[rid] = rec
                 self.order.append(rid)
+            if r.get("generate") is False:
+                self._prewarm.add(rid)
+            out_items = r.get("output")
+            if isinstance(out_items, list) and len(out_items) > 0:
+                self._has_output.add(rid)
             model = r.get("model")
             if model:
                 model = str(model)
@@ -321,13 +328,19 @@ class ResponseCollector:
                 # after such an error and writes output is that turn. Only then: earlier side requests
                 # with output stay what they are, or one of them could stand in for a failed turn.
                 out_tokens = r["usage"].get("output_tokens") if isinstance(r["usage"], dict) else None
-                if rec.kind == "warmup" and rec.after_error and isinstance(out_tokens, int) and out_tokens > 0:
+                if isinstance(out_tokens, int) and out_tokens > 0:
+                    self._has_output.add(rid)
+                if rec.kind == "warmup" and rec.after_error and rid in self._has_output and rid not in self._prewarm:
                     rec.kind, rec.retried_turn = "turn", True
             err = r.get("error")
             if isinstance(err, dict) and (err.get("code") or err.get("message")):
                 rec.error_code = err.get("code") or err.get("type") or rec.error_code
                 rec.error_message = err.get("message") or rec.error_message
             return rec, False
+        if t in ("response.output_item.added", "response.output_item.done",
+                 "response.output_text.delta", "response.output_text.done") and self.order:
+            self._has_output.add(self.order[-1])
+            return None, False
         if t == "error":
             e = f.get("error") if isinstance(f.get("error"), dict) else {}
             code = e.get("code") or e.get("type")
@@ -347,7 +360,16 @@ def collect_responses(frames: List[dict]) -> Tuple[List[ResponseRecord], List[Tu
     c = ResponseCollector()
     for f in frames:
         c.feed(f)
-    return c.records, c.stream_errors
+    records = c.records
+    # Newer Codex CLI releases (e.g. 0.179+) skip the separate `generate: false` warm-up
+    # request in `codex exec` and send the turn directly with `previous_response_id: null`.
+    # When no response carried `previous_response_id` (and no stream error occurred), a
+    # non-prewarm last response that actually produced output is the turn itself.
+    if records and not c.stream_errors and not any(r.kind == "turn" for r in records):
+        last = records[-1]
+        if last.response_id not in c._prewarm and last.response_id in c._has_output:
+            last.kind = "turn"
+    return records, c.stream_errors
 
 
 def collect_rate_limits(frames: List[dict]) -> Optional[dict]:
