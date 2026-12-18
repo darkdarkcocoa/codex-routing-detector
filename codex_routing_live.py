@@ -164,6 +164,8 @@ class LiveAggregator:
                               kind=kind, record=rec)
                 conn.rows_by_id[rec.response_id] = row
                 self.rows.append(row)
+            if row.kind != "turn" and rec.kind == "turn":
+                row.kind = "turn"
             if row.requested is None:  # the request frame may be decoded after the first server frame
                 row.requested = conn.requested or self.hints.get(msg.conn)
             events.append(("row", {"row": row, "new": new}))
