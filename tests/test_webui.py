@@ -651,7 +651,7 @@ class MascotPictures(WebUiBase):
         for key in ("mascot_72", "mascot_96", "mood_ok_56", "mood_rerouted_56", "mood_idle_56", "mood_error_56"):
             self.assertTrue(assets.IMAGES[key].startswith("iVBOR"), key)  # Tk reads PNG, not WebP
 
-    def test_readme_and_handoff_copies_match_the_program(self):
+    def test_readme_copies_match_the_program(self):
         root = pathlib.Path(__file__).resolve().parent.parent
         if importlib.util.find_spec("PIL") is None:
             self.skipTest("tools/make_assets.py needs Pillow, which only the art tools use")
@@ -659,7 +659,7 @@ class MascotPictures(WebUiBase):
         make_assets = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(make_assets)  # the list of copies it writes
         copies = dict(make_assets.COPIES, **{"art/source/mascot_anim.webp": "mascot_anim"})
-        self.assertGreaterEqual(len(copies), 12)
+        self.assertGreaterEqual(len(copies), 5)
         for path, key in copies.items():
             self.assertEqual((root / path).read_bytes(), base64.b64decode(assets.IMAGES[key]), path)
         for readme in ("README.md", "README.ko.md"):

@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import codex_routing_fonts as f
 HERE = Path(tempfile.mkdtemp(prefix="social-"))
-mascot = base64.b64encode((ROOT / "design_handoff_routing_detector_ui/assets/mascot_256.png").read_bytes()).decode()
+mascot = base64.b64encode((ROOT / "docs/mascot.png").read_bytes()).decode()  # the 256 px mascot, from make_assets.py
 html = f'''<!doctype html><html><head><meta charset="utf-8"><style>
 @font-face {{ font-family: Fredoka; font-weight: 300 700; src: url(data:font/woff2;base64,{f.FONTS["fredoka"]}) format("woff2"); }}
 @font-face {{ font-family: "JetBrains Mono"; font-weight: 100 800; src: url(data:font/woff2;base64,{f.FONTS["jetbrains_mono"]}) format("woff2"); }}

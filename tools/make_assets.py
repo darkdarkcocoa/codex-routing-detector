@@ -6,9 +6,8 @@ SOURCE_DIR holds mascot.png, mood_ok.png, mood_rerouted.png, mood_idle.png, mood
 transparent background), optionally icon.png (a closer crop for the window icon; mascot.png otherwise),
 mascot_anim.webp (the animated mascot, embedded as it is; the READMEs show this very file) and the
 sticker_*.png decorations. A picture whose source is missing keeps its current data, so the stickers need
-no source to rebuild the rest. It also writes the copies the READMEs and the design handoff show
-(docs/mood-*.png, docs/mascot.png, design_handoff_routing_detector_ui/assets/), so they never fall
-behind. Needs Pillow at build time only; the app itself does not.
+no source to rebuild the rest. It also writes the copies the READMEs show (docs/mood-*.png,
+docs/mascot.png), so they never fall behind. Needs Pillow at build time only; the app itself does not.
 """
 import base64
 import io
@@ -31,10 +30,7 @@ SIZES = {"mascot": ((72, "png"), (96, "png"), (256, "png")),
 ANIMATIONS = ("mascot_anim",)
 # copies outside the program: path -> embedded picture
 COPIES = {"docs/mascot.png": "mascot_256",
-          **{f"docs/mood-{m}.png": f"mood_{m}_56" for m in ("ok", "rerouted", "error")},
-          **{f"design_handoff_routing_detector_ui/assets/{k}.png": k
-             for k in ("mascot_72", "mascot_96", "mascot_256",
-                       "mood_ok_56", "mood_rerouted_56", "mood_idle_56", "mood_error_56")}}
+          **{f"docs/mood-{m}.png": f"mood_{m}_56" for m in ("ok", "rerouted", "error")}}
 
 
 def trim(img: Image.Image) -> Image.Image:
@@ -116,7 +112,7 @@ def main(src: str) -> int:
     print(f"wrote {out} ({len(images)} images, {total // 1024} KB of base64)")
     for path, key in COPIES.items():
         (ROOT / path).write_bytes(base64.b64decode(images[key]))
-    print(f"wrote {len(COPIES)} copies in docs/ and design_handoff_routing_detector_ui/assets/")
+    print(f"wrote {len(COPIES)} copies in docs/")
     return 0
 
 

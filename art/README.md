@@ -50,6 +50,6 @@ The tools need Pillow and numpy; `tools/cut_white.py` also needs rembg and scipy
    The positions of the glass and the eyes are fractions of the main picture, set at the top of the
    script; a new main picture needs them checked.
 5. **Into the program**: `python tools/make_assets.py` embeds them in `codex_routing_assets.py`, writes
-   `docs/icon.ico` and the copies in `docs/` and `design_handoff_routing_detector_ui/assets/`. Then
+   `docs/icon.ico` and the copies in `docs/`. Then
    `python tools/make_screenshots.py` and `python tools/make_social_preview.py` redraw the README
    screenshots and the social preview card.

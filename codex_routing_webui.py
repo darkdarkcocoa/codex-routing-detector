@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""codex-routing-detector web UI ("Soft Sheet"): a pywebview window, Python keeps all the logic.
+"""codex-routing-detector web UI ("Night Launcher"): a pywebview window, Python keeps all the logic.
 
-The window is an embedded browser page (design: design_handoff_routing_detector_ui). All
+The window is an embedded browser page (its design is described in docs/DEVELOPMENT.md). All
 checking, monitoring and reporting stays in Python (codex_routing_detector / codex_routing_live);
 the page only renders a view model pushed from here and calls back through pywebview's js_api.
 

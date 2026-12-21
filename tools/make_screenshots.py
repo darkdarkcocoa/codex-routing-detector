@@ -75,7 +75,8 @@ def main() -> None:
                 app.stop_live()
                 wait(lambda: not app.build_vm()["live"]["on"])
                 data["vm"] = app.build_vm()
-                shot(work, data, f"screenshot-guide{suffix}.png", "selectTab('live'); showGuide();")
+                if not suffix:  # the guide is shown once, in English, in docs/DEVELOPMENT.md
+                    shot(work, data, "screenshot-guide.png", "selectTab('live'); showGuide();")
             finally:
                 app.shutdown()
 

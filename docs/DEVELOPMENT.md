@@ -37,8 +37,7 @@ first swapped answer, else the latest one). A reroute shakes the card, flashes i
 "!" beside her; an all-clear bursts small lights around her; while checking, the ring spins fast
 and a striped bar fills. With Windows' animation effects turned off, all of this holds still. pywebview (an embedded browser view) draws it, while all
 the checking stays in Python. The page is loaded from a temporary file, because it is larger than
-WebView2's limit for pages passed as a string. The older "Soft Sheet" design is kept for reference
-in `design_handoff_routing_detector_ui/`.
+WebView2's limit for pages passed as a string.
 
 The mascot pictures and three fonts are embedded in the program (`codex_routing_assets.py`,
 `codex_routing_fonts.py`): NanumSquareRound for Korean and JetBrains Mono for model names, ids
@@ -56,8 +55,7 @@ a plain white background; `art/prompts/` holds the prompts. `tools/cut_white.py`
 used), `tools/make_idle_loop.py` builds the looping WebP from the main picture and an eyes-closed
 edit of it (see `art/README.md`), and `tools/make_assets.py`
 builds `codex_routing_assets.py` and `docs/icon.ico` from there, together with the copies the READMEs
-and the design handoff show (`docs/mood-*.png`, `docs/mascot.png` for readers who prefer reduced
-motion, `design_handoff_routing_detector_ui/assets/`). The READMEs show `art/source/mascot_anim.webp`
+show (`docs/mood-*.png`, and `docs/mascot.png` for readers who prefer reduced motion). The READMEs show `art/source/mascot_anim.webp`
 itself, so the animation is kept once. `tools/make_screenshots.py` renders
 the `docs/screenshot*.png` images from `--fake` sample data with headless Edge. `docs/social-preview.png` is
 the repository's social preview card (1280x640), rendered by `tools/make_social_preview.py` with
