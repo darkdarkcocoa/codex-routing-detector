@@ -41,7 +41,7 @@ h1 {{ margin:0; font-family:"Segoe UI Variable Display","Segoe UI",sans-serif; f
 <div class="panel"><div class="glow"></div><div class="ring"></div><img class="mascot" src="data:image/png;base64,{mascot}"></div>
 <div class="text">
   <h1>Codex Routing Detector</h1>
-  <div class="tag">Did the model you picked really answer?<br>The seer looks through her lens. 🔮</div>
+  <div class="tag">Did the model you picked really answer?<br>The inspector takes a closer look. 🔍</div>
   <div class="rows">
     <div class="row bad"><span class="chip">Rerouted</span>gpt-6-astra → gpt-5.6-luna</div>
     <div class="row ok"><span class="chip">All good</span>gpt-6-astra → gpt-6-astra</div>

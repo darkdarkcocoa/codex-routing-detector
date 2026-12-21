@@ -1,15 +1,15 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/mascot.png">
-    <img src="art/source/mascot_anim.webp" width="210" alt="The half-elf seer, looking through the lens on her staff">
+    <img src="art/source/mascot_anim.webp" width="210" alt="The mint inspector, peeking through her magnifying glass">
   </picture>
 </p>
 
 <h1 align="center">Codex Routing Detector</h1>
 
 <p align="center">
-  <b>You called <code>gpt-6.3-astra</code>… but who actually answered? 🔮</b><br>
-  <sub>A tiny Windows app whose seer peeks through her lens and tells you the truth.</sub>
+  <b>You called <code>gpt-6.3-astra</code>… but who actually answered? 🔍</b><br>
+  <sub>A tiny Windows app whose inspector peeks through her magnifying glass and tells you the truth.</sub>
 </p>
 
 <p align="center">
@@ -223,11 +223,11 @@ Each prints the served model for the warm-up and for the turn.
 
 ## 💜 Credits
 
-- The half-elf seer was drawn with Codex CLI image generation and brought to life by
+- The mint inspector was drawn with NovelAI Diffusion V5 and brought to life by
   [`tools/make_idle_loop.py`](tools/make_idle_loop.py); see [`art/`](art/README.md).
 - Fonts: NanumSquareRound, JetBrains Mono and Fredoka, under the SIL Open Font License 1.1
   ([notices](docs/FONT-LICENSES.txt)).
 - Building, tests and design notes: [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
 - [MIT License](LICENSE).
 
-<p align="center"><sub>May your models always be who they say they are. 🔮✨</sub></p>
+<p align="center"><sub>May your models always be who they say they are. 🔍✨</sub></p>

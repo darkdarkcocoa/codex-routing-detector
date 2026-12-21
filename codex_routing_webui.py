@@ -173,7 +173,7 @@ PAGE = r"""<!DOCTYPE html>
   src: url(__FONT_MONO__) format("woff2"); }
 __FONT_KO_FACES__
 /* "Night Launcher": the window of a modern fantasy game launcher. A deep navy night, frosted-glass
-   panels with a thin light edge, one violet accent, and the seer standing large in the verdict card
+   panels with a thin light edge, one violet accent, and the inspector standing large in the verdict card
    before a glowing ring. Text is plain sans-serif in high contrast; the verdict's two model names are
    the biggest thing on the card. Latin text uses Segoe UI (every Windows install has it), Korean the
    embedded NanumSquareRound. */
@@ -260,7 +260,7 @@ body.opening .page > :nth-child(4) { animation-delay: .2s; }
 .page.slide { animation: slideTab .3s ease-out both; }
 .hidden { display: none !important; }
 
-/* hero: the seer, the verdict, the two model names */
+/* hero: the inspector, the verdict, the two model names */
 .hero { display: grid; grid-template-columns: 310px 1fr; align-items: stretch; gap: 8px; padding: 0 36px 0 0; min-height: 308px;
   overflow: hidden; background: linear-gradient(100deg, rgba(30, 38, 72, .82) 0%, var(--panel) 46%); }
 .hero > .clip { position: absolute; inset: 0; pointer-events: none; }
@@ -329,7 +329,7 @@ body.opening .page > :nth-child(4) { animation-delay: .2s; }
 #confetti { position: absolute; left: 150px; top: 150px; width: 1px; height: 1px; pointer-events: none; z-index: 3; }
 #confetti div { position: absolute; width: 8px; height: 8px; border-radius: 2px; }
 
-/* Windows' "Animation effects" off: the page holds still too (the seer swaps to her still picture) */
+/* Windows' "Animation effects" off: the page holds still too (the inspector swaps to her still picture) */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   #sky .dust, #confetti { display: none; }

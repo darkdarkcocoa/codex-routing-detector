@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Build the seer's idle loop (an animated WebP) from two stills, without a video model.
+"""Build the mascot's idle loop (an animated WebP) from two stills, without a video model.
 
-Usage: python tools/make_idle_loop.py MAIN_RAW.png BLINK_RAW.png OUT.webp [--size 240] [--fps 12] [--seconds 6]
+Usage: python tools/make_idle_loop.py MAIN.png BLINK.png OUT.webp [--size 240] [--fps 12] [--seconds 6]
 
-MAIN_RAW is the main picture on flat #00FF00, BLINK_RAW the same picture with her eyes closed (an image
-edit of MAIN_RAW). Both are keyed with tools/key_green.py. Only the eyes are taken from BLINK_RAW (where
-the two differ around the face), so the rest of the picture never drifts between frames. On top come
-effects drawn here: slow breathing, one blink, a glint sliding across the scrying lens, the moonstone
-under it pulsing and a few motes of light rising from the staff. Every effect repeats with the loop, so
-the last frame leads straight back into the first. Needs numpy and Pillow at build time only.
+MAIN is the main picture, BLINK the same picture with her eyes closed (an inpainting edit of MAIN). Each
+is either already cut out (a transparent background) or drawn on flat #00FF00, which is keyed here with
+tools/key_green.py. Only the eyes are taken from BLINK (where the two differ around the face), so the
+rest of the picture never drifts between frames. On top come effects drawn here: slow breathing, one
+blink, a glint sliding across her magnifying glass and a few motes of light rising beside it. Every
+effect repeats with the loop, so the last frame leads straight back into the first. Needs numpy and
+Pillow at build time only.
 """
 import argparse
 import math
@@ -21,11 +22,17 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from key_green import key_rgba  # noqa: E402
 
-# Where the staff's lens and moonstone sit, as fractions of the square main picture (2026-11-26 render).
-LENS = (0.379, 0.215, 0.086)       # centre x, centre y, radius
-MOONSTONE = (0.368, 0.349, 0.018)
-EYES_BOX = (0.26, 0.15, 0.72, 0.33)  # where the blink may differ: both eyes, the one in the lens too
+# Where the magnifying glass sits, as fractions of the square main picture (2026-12-21 render).
+LENS = (0.398, 0.304, 0.076)       # centre x, centre y, radius
+EYES_BOX = (0.35, 0.24, 0.66, 0.37)  # where the blink may differ: both eyes, the one in the lens too
 WORK = 480                          # frames are drawn at twice the output size, then shrunk
+
+
+def cut_out(img: Image.Image) -> Image.Image:
+    """The picture with a transparent background: as it is when it already has one, else keyed green."""
+    if img.mode in ("RGBA", "LA") and img.getchannel("A").getextrema()[0] < 255:
+        return img.convert("RGBA")
+    return key_rgba(img.convert("RGB"))
 
 
 def eye_mask(main: Image.Image, blink: Image.Image) -> Image.Image:
@@ -38,17 +45,6 @@ def eye_mask(main: Image.Image, blink: Image.Image) -> Image.Image:
     keep[y0:y1, x0:x1] = (d[y0:y1, x0:x1] > 18).astype(np.float32) * 255
     mask = Image.fromarray(keep.astype(np.uint8)).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(4))
     return mask
-
-
-def glow(size: int, color: tuple, radius: float) -> Image.Image:
-    """A soft round glow, `radius` in pixels, on a transparent square."""
-    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
-    c = (size - 1) / 2
-    a = np.clip(1 - np.hypot(xx - c, yy - c) / radius, 0, 1) ** 2
-    out = np.zeros((size, size, 4), np.uint8)
-    out[..., :3] = color
-    out[..., 3] = (a * 255).astype(np.uint8)
-    return Image.fromarray(out, "RGBA")
 
 
 def lens_glint(size: int, t: float) -> Image.Image:
@@ -84,19 +80,15 @@ def frame(base: Image.Image, closed: Image.Image, mask: Image.Image, i: int, n: 
     breathed = pic.resize((size, h), Image.LANCZOS).crop((0, h - size, size, h))
     out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     out.alpha_composite(breathed)
-    # light on the staff head: the moonstone pulses, a glint sweeps the lens once per loop
-    pulse = 0.35 + 0.35 * (0.5 - 0.5 * math.cos(2 * math.pi * phase * 2))
-    g = glow(int(size * 0.12), (226, 214, 255), size * 0.06)
-    g.putalpha(g.getchannel("A").point(lambda v: int(v * pulse)))
-    out.alpha_composite(g, (int(MOONSTONE[0] * size - g.width / 2), int(MOONSTONE[1] * size - g.height / 2)))
+    # a glint sweeps the magnifying glass once per loop
     if 0.08 <= phase <= 0.30:
         out.alpha_composite(lens_glint(size, (phase - 0.08) / 0.22))
-    # motes of light drifting up from the staff head, each on its own loop
+    # motes of light drifting up beside the glass, on the side away from her face, each on its own loop
     motes = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     d = ImageDraw.Draw(motes)
     for k in range(6):
         p = (phase + k / 6) % 1
-        x = LENS[0] * size + math.sin(2 * math.pi * (p * 1.3 + k * .37)) * size * 0.06 + (k - 2.5) * size * 0.018
+        x = (LENS[0] - LENS[2] * 1.5) * size + math.sin(2 * math.pi * (p * 1.3 + k * .37)) * size * 0.04 + (k - 2.5) * size * 0.012
         y = (LENS[1] + LENS[2] * 1.1) * size - p * size * 0.30
         a = int(220 * math.sin(math.pi * p))
         rr = size * (0.006 + 0.003 * (k % 3))
@@ -113,12 +105,12 @@ def main(argv=None) -> int:
     ap.add_argument("--fps", type=int, default=12)
     ap.add_argument("--seconds", type=float, default=6)
     a = ap.parse_args(argv)
-    main_raw, blink_raw = Image.open(a.main).convert("RGB"), Image.open(a.blink).convert("RGB")
-    if blink_raw.size != main_raw.size:
-        blink_raw = blink_raw.resize(main_raw.size, Image.LANCZOS)
-    mask = eye_mask(main_raw, blink_raw)
-    base = key_rgba(main_raw).resize((WORK, WORK), Image.LANCZOS)
-    closed = key_rgba(blink_raw).resize((WORK, WORK), Image.LANCZOS)
+    main_img, blink_img = Image.open(a.main), Image.open(a.blink)
+    if blink_img.size != main_img.size:
+        blink_img = blink_img.resize(main_img.size, Image.LANCZOS)
+    mask = eye_mask(main_img, blink_img)
+    base = cut_out(main_img).resize((WORK, WORK), Image.LANCZOS)
+    closed = cut_out(blink_img).resize((WORK, WORK), Image.LANCZOS)
     mask = mask.resize((WORK, WORK), Image.LANCZOS)
     n = round(a.fps * a.seconds)
     # cut to her outline made square, as tools/make_assets.py does with the stills, so the loop and the

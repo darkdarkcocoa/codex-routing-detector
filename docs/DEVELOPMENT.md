@@ -30,7 +30,7 @@ sample rows. Both are for development only; the exe does not include the fixture
 The window follows the "Night Launcher" design, the look of a modern fantasy game launcher: a
 deep navy night with two soft glows and a little drifting dust, frosted-glass panels with a thin
 light edge, one violet accent, and plain high-contrast sans-serif text. The two tabs sit in the
-top bar as a segmented control. The verdict card puts the half-elf seer large on its left, before
+top bar as a segmented control. The verdict card puts the mint inspector large on its left, before
 a glowing ring that takes the verdict's colour; on its right, under the headline, the model that
 was called and the model that answered stand side by side as the biggest text on the card (the
 first swapped answer, else the latest one). A reroute shakes the card, flashes it red and pops a
@@ -47,12 +47,14 @@ social preview card. The window therefore loads nothing from the network. All th
 under the SIL Open Font License 1.1; their notices and the license text are in
 `docs/FONT-LICENSES.txt`.
 
-The verdict card shows the seer's mood: a calm smile for all good, a sharp point with her lens
-blazing red for a reroute, a troubled frown when something needs a look, and the animated idle
-loop while idle or checking (the still picture when Windows asks for reduced motion). The pictures were drawn with Codex CLI image
-generation on a flat green background; `art/prompts/` holds the prompts. `tools/key_green.py` keys
-the green out into `art/source/`, `tools/make_idle_loop.py` builds the looping WebP from the main
-picture and an eyes-closed edit of it (see `art/README.md`), and `tools/make_assets.py`
+The verdict card shows the inspector's mood: a happy smile with a hand on her heart for all good,
+a sharp point with her magnifying glass blazing red for a reroute, a puzzled frown with the glass
+fogged up when something needs a look, and the animated idle loop while idle or checking (the still
+picture when Windows asks for reduced motion). The pictures were drawn with NovelAI Diffusion V5 on
+a plain white background; `art/prompts/` holds the prompts. `tools/cut_white.py` cuts them out into
+`art/source/` (her mint hair rules out the green key of `tools/key_green.py`, which earlier mascots
+used), `tools/make_idle_loop.py` builds the looping WebP from the main picture and an eyes-closed
+edit of it (see `art/README.md`), and `tools/make_assets.py`
 builds `codex_routing_assets.py` and `docs/icon.ico` from there, together with the copies the READMEs
 and the design handoff show (`docs/mood-*.png`, `docs/mascot.png` for readers who prefer reduced
 motion, `design_handoff_routing_detector_ui/assets/`). The READMEs show `art/source/mascot_anim.webp`

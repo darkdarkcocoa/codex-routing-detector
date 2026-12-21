@@ -1,15 +1,15 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/mascot.png">
-    <img src="art/source/mascot_anim.webp" width="210" alt="지팡이 끝 렌즈로 들여다보는 하프엘프 마도사">
+    <img src="art/source/mascot_anim.webp" width="210" alt="돋보기로 들여다보는 민트 수사관">
   </picture>
 </p>
 
 <h1 align="center">Codex Routing Detector</h1>
 
 <p align="center">
-  <b><code>gpt-6.3-astra</code>를 불렀는데… 정말 그 모델이 대답했을까요? 🔮</b><br>
-  <sub>마도사가 렌즈로 들여다보고 진짜 대답한 모델을 알려 주는 작은 Windows 앱이에요.</sub>
+  <b><code>gpt-6.3-astra</code>를 불렀는데… 정말 그 모델이 대답했을까요? 🔍</b><br>
+  <sub>수사관이 돋보기로 들여다보고 진짜 대답한 모델을 알려 주는 작은 Windows 앱이에요.</sub>
 </p>
 
 <p align="center">
@@ -220,10 +220,10 @@ RUST_LOG='tungstenite::protocol=trace,tungstenite::protocol::frame=off' codex ex
 
 ## 💜 만든 것들
 
-- 하프엘프 마도사는 Codex CLI의 이미지 생성으로 그렸고,
+- 민트 수사관은 NovelAI Diffusion V5로 그렸고,
   [`tools/make_idle_loop.py`](tools/make_idle_loop.py)로 움직이게 했어요. 자세한 건 [`art/`](art/README.md)에 있어요.
 - 폰트: 나눔스퀘어라운드, JetBrains Mono, Fredoka. 모두 SIL 오픈 폰트 라이선스 1.1이에요([저작권 안내](docs/FONT-LICENSES.txt)).
 - 빌드, 테스트, 디자인 메모: [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)
 - [MIT 라이선스](LICENSE)
 
-<p align="center"><sub>내 모델이 언제나 이름 그대로의 모델이기를. 🔮✨</sub></p>
+<p align="center"><sub>내 모델이 언제나 이름 그대로의 모델이기를. 🔍✨</sub></p>

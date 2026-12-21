@@ -1,0 +1,86 @@
+{
+  "model": "nai-diffusion-5-full",
+  "size": "1024x1024",
+  "steps": 28,
+  "scale": 5.5,
+  "sampler": "k_euler_ancestral",
+  "noise_schedule": "karras",
+  "styles": {
+    "base": "masterpiece, best quality, very aesthetic, absurdres, high-end korean webtoon illustration, 1.15::artist:dino_(dinoartforame), artist:yoneyama_mai::, 1.25::super cute gorgeous anime girl, expressive sparkling eyes, crisp delicate lineart, rich luminous painterly shading, standout charming character design::, simple background, plain flat white background, centered, full character inside the frame",
+    "no_sparkle": "masterpiece, best quality, very aesthetic, absurdres, high-end korean webtoon illustration, 1.15::artist:dino_(dinoartforame), artist:yoneyama_mai::, 1.25::super cute gorgeous anime girl, crisp delicate lineart, rich luminous painterly shading, standout charming character design::, simple background, plain flat white background, centered, full character inside the frame"
+  },
+  "pictures": {
+    "main": {
+      "seed": 2026122211,
+      "style": "base",
+      "negative": "black gloves, black sleeves, short hair, child, loli, cleavage, revealing clothes, text on objects, multiple girls, gradient background, scenery, shadow on background",
+      "caption": "1girl, solo, cute 20-year-old young woman inspector, long mint-green hair in two low twin-tails reaching her chest, tied with white ribbons, blunt bangs, small beige beret, luminous bright teal eyes, light beige short trench coat with dark buttons and a belt, mint green knitted scarf, upper body from the top of her beret down to her waist, both elbows and hands fully inside the frame, small even margin around her, holding up a round magnifying glass with a thin gold rim and a black handle beside her cheek with one hand and looking at the viewer through the edge of it, lively confident grin, other hand resting on her hip, both arms and hands naturally connected"
+    },
+    "mood_ok": {
+      "seed": 2026122212,
+      "style": "base",
+      "negative": "black gloves, black sleeves, short hair, child, loli, cleavage, revealing clothes, text on objects, multiple girls, gradient background, scenery, shadow on background",
+      "caption": "1girl, solo, cute 20-year-old young woman inspector, long mint-green hair in two low twin-tails reaching her chest, tied with white ribbons, blunt bangs, small beige beret, luminous bright teal eyes, light beige short trench coat with dark buttons and a belt, mint green knitted scarf, head and shoulders bust portrait, small even margin around her, closed eyes, ^_^, relieved happy smile, one hand resting over her heart, a few small golden sparkles around her, both arms and hands naturally connected"
+    },
+    "mood_rerouted": {
+      "seed": 2026122203,
+      "style": "base",
+      "negative": "child, loli, cleavage, revealing clothes, text on objects, multiple girls, gradient background, scenery, shadow on background",
+      "caption": "1girl, solo, cute 20-year-old young woman inspector, mint-green hair in two low twin-tails tied with white ribbons, blunt bangs, small beige beret, luminous bright teal eyes, light beige short trench coat with dark buttons and a belt, mint green knitted scarf, head and shoulders bust portrait, small even margin around her, sharp determined shocked expression, wide eyes, pointing her index finger straight at the viewer, holding a round magnifying glass with a thin gold rim and a black handle in the other hand with its lens glowing bright red, both arms and hands naturally connected"
+    },
+    "mood_error": {
+      "seed": 2026122205,
+      "style": "base",
+      "negative": "child, loli, cleavage, revealing clothes, text on objects, multiple girls, gradient background, scenery, shadow on background",
+      "caption": "1girl, solo, cute 20-year-old young woman inspector, mint-green hair in two low twin-tails tied with white ribbons, blunt bangs, small beige beret, luminous bright teal eyes, light beige short trench coat with dark buttons and a belt, mint green knitted scarf, head and shoulders bust portrait, small even margin around her, troubled worried frown, puzzled, one hand scratching the side of her head, holding a round magnifying glass with a thin gold rim and a black handle in the other hand with its lens fogged up and cloudy, small sweat drop, both arms and hands naturally connected"
+    },
+    "mood_idle": {
+      "seed": 2026122224,
+      "style": "no_sparkle",
+      "negative": "black gloves, black sleeves, short hair, child, loli, cleavage, revealing clothes, text on objects, multiple girls, gradient background, scenery, shadow on background, open eyes, looking at viewer",
+      "caption": "1girl, solo, cute 20-year-old young woman inspector, long mint-green hair in two low twin-tails reaching her chest, tied with white ribbons, blunt bangs, small beige beret, luminous bright teal eyes, light beige short trench coat with dark buttons and a belt, mint green knitted scarf, head and shoulders bust portrait, small even margin around her, closed eyes, eyes closed, sleeping, asleep, nodding off, calm peaceful little smile, head tilted, hugging a round magnifying glass with a thin gold rim and a black handle to her chest with both hands, both arms and hands naturally connected"
+    }
+  },
+  "blink": {
+    "what": "main.png drawn again with only her eyes closed (NovelAI inpainting, action 'infill', strength 1.0, noise 0, add_original_image true). Two runs: the left eye (in the glass) was taken from the first, the right eye from the second, each through a feathered ellipse well inside the redrawn area.",
+    "model": "nai-diffusion-5-full-inpainting",
+    "runs": [
+      {
+        "seed": 2026122231,
+        "style": "base",
+        "mask_rects": [
+          [
+            368,
+            256,
+            496,
+            368
+          ],
+          [
+            528,
+            264,
+            648,
+            360
+          ]
+        ],
+        "taken": "left eye, ellipse [380, 270, 484, 356]",
+        "caption": "1girl, solo, cute 20-year-old young woman inspector, long mint-green hair in two low twin-tails reaching her chest, tied with white ribbons, blunt bangs, small beige beret, luminous bright teal eyes, light beige short trench coat with dark buttons and a belt, mint green knitted scarf, upper body, holding a round magnifying glass beside her cheek, both eyes closed, closed eyes, blinking, ^_^, lively confident grin",
+        "negative": "black gloves, black sleeves, short hair, child, loli, cleavage, revealing clothes, text on objects, multiple girls, gradient background, scenery, shadow on background, open eyes"
+      },
+      {
+        "seed": 2026122232,
+        "style": "no_sparkle",
+        "mask_rects": [
+          [
+            344,
+            240,
+            680,
+            392
+          ]
+        ],
+        "taken": "right eye, ellipse [536, 274, 646, 352]",
+        "caption": "1girl, solo, cute 20-year-old young woman inspector, long mint-green hair in two low twin-tails reaching her chest, tied with white ribbons, blunt bangs, small beige beret, luminous bright teal eyes, light beige short trench coat with dark buttons and a belt, mint green knitted scarf, upper body, holding a round magnifying glass beside her cheek, both eyes closed, closed eyes, blinking, ^_^, lively confident grin",
+        "negative": "black gloves, black sleeves, short hair, child, loli, cleavage, revealing clothes, text on objects, multiple girls, gradient background, scenery, shadow on background, open eyes, sparkling eyes"
+      }
+    ]
+  }
+}
