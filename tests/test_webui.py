@@ -544,7 +544,7 @@ class WebWording(WebUiBase):
 class ModelCatalog(WebUiBase):
     """Reasoning-effort choices follow Codex's own catalog (models_cache.json): GPT-6 Sol/Luna
     brought max (and Sol ultra), GPT-5.5 stops at xhigh."""
-    LEVELS = ("low", "medium", "high", "xhigh", "max", "ultra")
+    LEVELS = ("low", "medium", "high", "xhigh", "max", "ultra", "persistent")
 
     def app_with_catalog(self, models, raw=None):
         d = pathlib.Path(tempfile.mkdtemp())
@@ -564,7 +564,7 @@ class ModelCatalog(WebUiBase):
         return {"slug": slug, "visibility": "list",
                 "supported_reasoning_levels": [{"effort": e, "description": ""} for e in levels]}
 
-    def test_efforts_follow_the_model_and_never_offer_ultra(self):
+    def test_efforts_follow_the_model_and_never_offer_ultra_or_persistent(self):
         app = self.app_with_catalog([self.model("gpt-6-sol", self.LEVELS), self.model("gpt-5.5", self.LEVELS[:4])])
         try:
             self.assertEqual(app.efforts_for("gpt-6-sol"), ["low", "medium", "high", "xhigh", "max"])
@@ -573,6 +573,8 @@ class ModelCatalog(WebUiBase):
             self.assertEqual(app.efforts_for("gpt-7-preview"), list(webui.EFFORTS))  # not in the catalog
             app.set_option("model", "gpt-6-sol")
             app.set_option("effort", "ultra")  # sub-agents at max: never for a probe
+            self.assertEqual(app.opt["effort"], "low")
+            app.set_option("effort", "persistent")  # keeps working on a long task: never for a probe
             self.assertEqual(app.opt["effort"], "low")
             app.set_option("effort", "max")
             self.assertEqual(app.build_vm()["check"]["effort"], "max")
@@ -595,14 +597,14 @@ class ModelCatalog(WebUiBase):
         self.assertIn('eff.dataset.key !== effKey', webui.PAGE)
 
     def test_builtin_model_list_has_the_current_catalog_models(self):
-        # Codex's listed models as of 2026-11-20 in catalog order, except that gpt-6.2-astra, the
-        # default, comes first; the hidden gpt-reserve and codex-auto-review are left out.
-        self.assertEqual(gui.FALLBACK_MODELS, ["gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6.1-sol",
-                                               "gpt-6-astra", "gpt-6-sol", "gpt-6-luna", "gpt-5.6-sol",
-                                               "gpt-5.6-terra", "gpt-5.6-luna", "gpt-daybreak-blue-latest"])
+        # Codex's listed models as of 2026-12-21 in catalog order, with gpt-6.3-astra, the default,
+        # first; the hidden gpt-reserve and codex-auto-review are left out.
+        self.assertEqual(gui.FALLBACK_MODELS, ["gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra",
+                                               "gpt-6.1-sol", "gpt-6-astra", "gpt-6-sol", "gpt-6-luna",
+                                               "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna"])
 
     def test_builtin_default_is_codex_most_capable_model(self):
-        self.assertEqual(cmc.FALLBACK_MODEL, "gpt-6.2-astra")
+        self.assertEqual(cmc.FALLBACK_MODEL, "gpt-6.3-astra")
         self.assertEqual(gui.FALLBACK_MODELS[0], cmc.FALLBACK_MODEL)
 
     def test_window_without_config_or_catalog_defaults_to_the_terminal_default(self):

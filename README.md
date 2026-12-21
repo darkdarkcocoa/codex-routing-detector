@@ -8,7 +8,7 @@
 <h1 align="center">Codex Routing Detector</h1>
 
 <p align="center">
-  <b>You called <code>gpt-6.2-astra</code>… but who actually answered? 🔮</b><br>
+  <b>You called <code>gpt-6.3-astra</code>… but who actually answered? 🔮</b><br>
   <sub>A tiny Windows app whose seer peeks through her lens and tells you the truth.</sub>
 </p>
 
@@ -95,8 +95,8 @@ so just don't run checks in a tight loop.
 <details>
 <summary><b>What does a check cost?</b></summary>
 
-Two small requests (Codex's warm-up plus one turn), each about 12–16k input tokens of system
-prompt and a few output tokens. It counts like any other Codex turn. The live monitor adds
+One or two small requests (one turn, plus a warm-up on Codex versions before 0.179), each about
+12–16k input tokens of system prompt and a few output tokens. It counts like any other Codex turn. The live monitor adds
 nothing.
 </details>
 
@@ -133,8 +133,8 @@ checks the plain name and says so under **Details**.
 - **effort**: only the levels the model supports (`ultra` is left out: far too costly for a probe).
 - **repeat**: 1 to 10 runs, to see whether the routing is stable or flickering.
 - **Wire mode**: the same verdict, recorded from outside Codex with mitmproxy (`pip install mitmproxy`).
-- **warm-up / turn**: Codex sends two requests per session; either one answered by another model
-  counts as rerouted.
+- **warm-up / turn**: Codex before 0.179 sends a warm-up request ahead of the turn; either one
+  answered by another model counts as rerouted. Codex 0.179 and later sends the turn alone.
 - **Copy report / Save JSON / Log folder**: the evidence as text, JSON and raw server messages.
 </details>
 
@@ -155,7 +155,7 @@ model couldn't be checked or a usage error.
 
 | Option | Meaning |
 |---|---|
-| `-m/--model MODEL` | model to check (repeatable). Default: `model` in `~/.codex/config.toml`, else `gpt-6.2-astra` |
+| `-m/--model MODEL` | model to check (repeatable). Default: `model` in `~/.codex/config.toml`, else `gpt-6.3-astra` |
 | `--control MODEL` / `--no-control` | control model checked alongside (default `gpt-5.6-sol`). If the control is fine and yours is not, the substitution is specific to your model |
 | `-e/--effort LEVEL` | `model_reasoning_effort` for the probes. Default `low` |
 | `-t/--tier TIER` | `service_tier` override |

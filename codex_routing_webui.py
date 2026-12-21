@@ -39,8 +39,9 @@ import codex_routing_proxy as crp
 APP_TITLE = tkgui.APP_TITLE
 REPO_URL = tkgui.REPO_URL
 EFFORTS = tkgui.EFFORTS  # offered for a model the catalog does not describe
-# "ultra" makes the model spawn sub-agents at max effort: far too costly for a one-word probe.
-PROBE_EXCLUDED_EFFORTS = {"ultra"}
+# "ultra" makes the model spawn sub-agents at max effort, and "persistent" keeps it working on a
+# long-running task: both far too costly for a one-word probe.
+PROBE_EXCLUDED_EFFORTS = {"ultra", "persistent"}
 
 
 def catalog_efforts() -> Dict[str, List[str]]:

@@ -38,12 +38,12 @@ GITHUB_ICON_PNG_B64 = (
     "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAXElEQVR42mNgwAJUNPX/Y8MMhAAujUQZRKxmrIbABGGAWD5BA9AxVgOwKSAEULyC"
     "yxZiNA9SA/AZgjU6CYU4oZjBmYjQ4x9vYiI23olKjcQaQFR+wBny5OZKbGoBaIzPPu93aOcAAAAASUVORK5CYII="
 )
-# Codex's listed models, gpt-6.2-astra first: with neither a model in config.toml nor
+# Codex's listed models, gpt-6.3-astra first: with neither a model in config.toml nor
 # models_cache.json it is the window's default, as in the terminal version. The rest follow the
 # catalog's own order.
-FALLBACK_MODELS = ["gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6-astra",
-                   "gpt-6-sol", "gpt-6-luna", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna",
-                   "gpt-daybreak-blue-latest"]
+FALLBACK_MODELS = ["gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6.1-sol",
+                   "gpt-6-astra", "gpt-6-sol", "gpt-6-luna", "gpt-5.6-sol", "gpt-5.6-terra",
+                   "gpt-5.6-luna"]
 EFFORTS = ["low", "medium", "high", "xhigh"]
 MAX_REPEAT = 10
 
@@ -343,7 +343,7 @@ Control (command line only)
 The terminal version can check a second model right after yours (--control, default gpt-5.6-sol): if that one is served correctly while yours is not, the substitution is specific to your model. The window does not use it.
 
 Effort
-model_reasoning_effort: low / medium / high / xhigh.
+model_reasoning_effort: low / medium / high / xhigh, and max on models that offer it.
 
 Service tier
 "priority" (faster, more usage) or default; taken from config.toml.
@@ -393,7 +393,7 @@ Codex가 턴 직전에 스스로 보내는 요청입니다. 사용자 입력 없
 터미널 버전은 내 모델 바로 뒤에 비교용 모델을 하나 더 검사할 수 있습니다(--control, 기본 gpt-5.6-sol). 그쪽은 정상인데 내 모델만 다르면 "내 모델만 바꿔치기"라는 뜻입니다. 창에서는 쓰지 않습니다.
 
 Effort
-model_reasoning_effort: low / medium / high / xhigh.
+model_reasoning_effort: low / medium / high / xhigh, and max on models that offer it.
 
 Service tier
 "priority"(더 빠름, 사용량 더 씀) 또는 기본. config.toml 값을 따릅니다.

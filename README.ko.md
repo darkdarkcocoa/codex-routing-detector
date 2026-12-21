@@ -8,7 +8,7 @@
 <h1 align="center">Codex Routing Detector</h1>
 
 <p align="center">
-  <b><code>gpt-6.2-astra</code>를 불렀는데… 정말 그 모델이 대답했을까요? 🔮</b><br>
+  <b><code>gpt-6.3-astra</code>를 불렀는데… 정말 그 모델이 대답했을까요? 🔮</b><br>
   <sub>마도사가 렌즈로 들여다보고 진짜 대답한 모델을 알려 주는 작은 Windows 앱이에요.</sub>
 </p>
 
@@ -95,7 +95,7 @@ Codex 화면과 로그에는 **요청한** 모델만 남아서, 이 앱은 서�
 <details>
 <summary><b>검사 한 번에 얼마나 드나요?</b></summary>
 
-작은 요청 두 개(Codex의 워밍업 + 대화 한 번)예요. 각각 시스템 프롬프트로 입력 토큰 1만 2천~1만
+작은 요청 한두 개(대화 한 번, Codex 0.179 이전 버전이면 워밍업 하나 더)예요. 각각 시스템 프롬프트로 입력 토큰 1만 2천~1만
 6천 개쯤, 답은 몇 토큰이에요. 다른 Codex 대화처럼 사용량에 잡혀요. 라이브 모니터는 추가 비용이
 없어요.
 </details>
@@ -132,7 +132,7 @@ Codex 모델 이름에는 `openai/` 같은 앞머리가 없고, 서버도 앞머
 - **노력**: 고른 모델이 지원하는 단계만 보여요(`ultra`는 검사에 너무 비싸서 뺐어요).
 - **반복**: 1~10번. 바꿔치기가 계속되는지, 왔다 갔다 하는지 볼 때 좋아요.
 - **Wire 모드**: 같은 판정을 mitmproxy로 Codex 바깥에서 기록해요(`pip install mitmproxy`).
-- **웜업 / 턴**: Codex는 세션마다 요청을 두 번 보내요. 둘 중 하나라도 다른 모델이 대답하면 바꿔치기예요.
+- **웜업 / 턴**: Codex 0.179 이전 버전은 턴 앞에 워밍업 요청을 하나 더 보내요. 둘 중 하나라도 다른 모델이 대답하면 바꿔치기예요. 0.179부터는 턴만 보내요.
 - **보고서 복사 / JSON 저장 / 로그 폴더**: 증거를 글, JSON, 서버 원본 메시지로 챙겨요.
 </details>
 
@@ -153,7 +153,7 @@ codex-routing-detector --live                 # 새 창에서 Codex CLI 세션 �
 
 | 옵션 | 뜻 |
 |---|---|
-| `-m/--model MODEL` | 검사할 모델(여러 번 지정 가능). 기본값: `~/.codex/config.toml`의 `model`, 없으면 `gpt-6.2-astra` |
+| `-m/--model MODEL` | 검사할 모델(여러 번 지정 가능). 기본값: `~/.codex/config.toml`의 `model`, 없으면 `gpt-6.3-astra` |
 | `--control MODEL` / `--no-control` | 함께 검사할 대조군 모델(기본 `gpt-5.6-sol`). 대조군은 정상인데 내 모델만 다르면 내 모델만 바꿔치기된 거예요 |
 | `-e/--effort LEVEL` | 검사에 쓸 `model_reasoning_effort`. 기본 `low` |
 | `-t/--tier TIER` | `service_tier` 지정 |
