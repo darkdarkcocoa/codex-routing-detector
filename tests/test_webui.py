@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT))
 import codex_routing_assets as assets  # noqa: E402
 import codex_routing_detector as cmc  # noqa: E402
 import codex_routing_detector_gui as gui  # noqa: E402
+import codex_routing_live as live  # noqa: E402
 import codex_routing_proxy as crp  # noqa: E402
 import codex_routing_webui as webui  # noqa: E402
 
@@ -414,6 +415,47 @@ class AgentCheck(WebUiBase):
         self.assertEqual([n["tone"] for n in flat(c["map"])], ["ok", "ok", "bad"])
         self.app.set_option("mode", "single")  # the other mode has its own result
         self.assertEqual(self.app.build_vm()["check"]["phase"], "idle")
+
+    def test_review_of_the_responses(self):
+        c = self.check(("first", "gpt-6.3-astra"), ("second", "gpt-6.3-astra"))
+        said = [(r["tone"], plain(r["text"])) for r in c["review"]]
+        self.assertEqual([t for t, _s in said], ["ok", "info", "info"])
+        self.assertIn("All responses (4)", said[0][1])
+        self.assertEqual(said[1][1], "Who answered: main 2 responses (#1, #4), Sub 1 · first 1 response (#2), "
+                                     "Sub 2 · second 1 response (#3)")
+        c = self.check(("first", "gpt-6.3-astra"), ("second", "gpt-5.6-luna"))
+        said = [(r["tone"], plain(r["text"])) for r in c["review"]]
+        self.assertEqual(said[0], ("bad", "Rerouted: 1 (#3). Sub 2 · second called gpt-6.3-astra, but gpt-5.6-luna answered."))
+        self.assertEqual(said[1][0], "ok")
+        self.assertIn("other responses (3)", said[1][1])
+        self.app.set_lang("ko")
+        self.assertIn("바꿔치기 1번 (#3)", plain(self.app.build_vm()["check"]["review"][0]["text"]))
+
+    def test_review_never_calls_an_unfinished_response_fine(self):
+        agg = live.LiveAggregator()
+
+        def feed(direction, obj, conn):
+            agg.feed(crp.WsMessage(direction, json.dumps(obj), 0.0, conn))
+
+        def ask(agent, model, conn):
+            feed("c2s", {"type": "response.create", "model": model, "input": [{"role": "user"}], "client_metadata": {
+                "x-codex-turn-metadata": json.dumps({"agent_name": agent})}}, conn)
+
+        self.assertEqual(self.app._review(agg, True), [])
+        ask("/root", "gpt-6.3-astra", 1)
+        feed("s2c", {"type": "response.completed", "response": {"id": "r1", "model": "gpt-6.3-astra", "status": "completed"}}, 1)
+        ask("/root/a", "gpt-5.6-luna", 2)  # Codex picked another model for it
+        feed("s2c", {"type": "response.created", "response": {"id": "r2", "model": "gpt-5.6-luna", "status": "in_progress"}}, 2)
+        running, ended = self.app._review(agg, True), self.app._review(agg, False)
+        self.assertEqual([r["tone"] for r in running], ["ok", "wait", "info", "info"])
+        self.assertIn("So far", running[0]["text"])
+        self.assertIn("not a reroute", running[-1]["text"])
+        self.assertEqual([r["tone"] for r in ended], ["ok", "warn", "info", "info"])
+        self.assertIn("The other responses (1)", ended[0]["text"])
+        self.assertIn("(#2)", ended[1]["text"])
+
+    def test_line_numbers_are_joined(self):
+        self.assertEqual(webui._row_list([8, 1, 2, 3, 5, 7]), "#1–3, #5, #7–8")
 
     def test_no_sub_agent_is_not_ok(self):
         c = self.check()
@@ -824,7 +866,7 @@ class MascotPictures(WebUiBase):
         idle = self.app.build_vm()
         self.app.start_check(confirm=False)
         done = self.wait_vm(lambda v: v["check"]["phase"] == "done", 15)
-        after = ("const seen = () => ['c-card', 'c-rows', 'c-empty', 'c-mapcard'].map((id) => "
+        after = ("const seen = () => ['c-card', 'c-review', 'c-rows', 'c-empty', 'c-mapcard'].map((id) => "
                  "document.getElementById(id).offsetHeight ? 1 : 0).join('');"
                  "const got = []; const click = () => document.getElementById('c-fold').click();"
                  f"render({json.dumps(single)}); got.push(seen()); render({json.dumps(idle)}); got.push(seen());"
@@ -838,8 +880,8 @@ class MascotPictures(WebUiBase):
                                  capture_output=True, timeout=90).stdout.decode("utf-8", "replace")
         found = re.search(r"<title>SEEN:([01_]+)</title>", out)
         self.assertIsNotNone(found, "the page did not render")
-        # card, rows, empty note, map:  one model | before | finished | opened | folded again
-        self.assertEqual(found.group(1).split("_"), ["1010", "0001", "1001", "1101", "1001"])
+        # card, review, rows, empty note, map:  one model | before | finished | opened | folded again
+        self.assertEqual(found.group(1).split("_"), ["10010", "00001", "10001", "11101", "10001"])
 
     def card_picture(self, tone=None, reduce_motion=False):
         """Which picture the check card shows, from the real page in headless Edge."""

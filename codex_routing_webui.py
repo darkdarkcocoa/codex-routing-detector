@@ -92,7 +92,18 @@ UI: Dict[str, Dict[str, str]] = {
         "agentsMain": "메인 {n}", "agentsSub": "서브에이전트 {n}", "agentsSub1": "서브에이전트 1",
         "agentCount": "{n}번 대답", "agentCount1": "1번 대답", "agentBad": "바꿔치기 {n}번",
         "answersHint": "에이전트 하나가 여러 번 대답할 수 있어요",
-        "logFolded": "눌러서 대답을 하나씩 모두 보기", "routeAsked": "부른 모델", "routeServed": "대답한 모델",
+        "logFolded": "눌러서 리뷰와 대답 하나하나 보기",
+        "reviewTitle": "기록 리뷰", "reviewHint": "아래 기록을 앱이 자동으로 정리했어요",
+        "reviewOk": "대답 {n}번 모두 부른 모델이 그대로 대답했어요. **바꿔치기는 없어요.**",
+        "reviewOkSoFar": "지금까지 끝난 대답 {n}번은 모두 부른 모델이 그대로 대답했어요.",
+        "reviewRest": "나머지 {n}번은 부른 모델이 그대로 대답했어요.",
+        "reviewBad": "**바꿔치기 {n}번** ({rows}): **{agent}** 에이전트가 **{requested}** 모델을 불렀는데 **{served}** 모델이 대답했어요.",
+        "reviewUnsure": "제대로 끝나지 않은 대답이 {n}번 있어요 ({rows}). 어떤 모델인지 확실하지 않아서 정상으로 세지 않았어요.",
+        "reviewWaiting": "아직 끝나지 않은 대답이 {n}번 있어요 ({rows}).",
+        "reviewWho": "누가 대답했나: {agents}", "reviewWhoOne": "**{agent}** {count} ({rows})",
+        "reviewWhy": "메인이 여러 번 나오는 건 정상이에요. 서브에이전트를 만들고, 기다리고, 결과를 모을 때마다 새로 대답해요.",
+        "reviewPicked": "**{agent}** 에이전트는 메인과 다른 **{models}** 모델을 불렀어요. 다른 모델을 부른 것만으로는 바꿔치기가 아니에요.",
+        "reviewWarmup": "**웜업** 줄은 본 대답 전에 연결을 준비하는 짧은 요청이에요 ({rows}).", "routeAsked": "부른 모델", "routeServed": "대답한 모델",
         "modeSingle": "모델 하나", "modeSingleHint": "고른 모델이 직접 대답하는지 봐요",
         "modeAgents": "퍼시스턴트 + 서브에이전트", "modeAgentsHint": "생겨난 에이전트마다 어떤 모델인지 봐요",
         "subAgents": "서브에이전트", "agentGhost": "검사하면 나타나요", "agentNever": "생기지 않았어요",
@@ -136,7 +147,18 @@ UI: Dict[str, Dict[str, str]] = {
         "agentsMain": "{n} main", "agentsSub": "{n} sub-agents", "agentsSub1": "1 sub-agent",
         "agentCount": "{n} responses", "agentCount1": "1 response", "agentBad": "{n} rerouted",
         "answersHint": "one agent can answer several times",
-        "logFolded": "click to see every single answer", "routeAsked": "Called", "routeServed": "Answered by",
+        "logFolded": "click for a review and every single answer",
+        "reviewTitle": "Review", "reviewHint": "the app sums up the list below",
+        "reviewOk": "All responses ({n}) came from the model that was called. **Nothing was rerouted.**",
+        "reviewOkSoFar": "So far, every finished response ({n}) came from the model that was called.",
+        "reviewRest": "The other responses ({n}) came from the model that was called.",
+        "reviewBad": "**Rerouted: {n}** ({rows}). **{agent}** called **{requested}**, but **{served}** answered.",
+        "reviewUnsure": "Not finished properly: {n} ({rows}). The model isn't certain there, so it doesn't count as fine.",
+        "reviewWaiting": "Still being answered: {n} ({rows}).",
+        "reviewWho": "Who answered: {agents}", "reviewWhoOne": "**{agent}** {count} ({rows})",
+        "reviewWhy": "It's normal for main to show up several times. It answers anew each time it spawns sub-agents, waits for them or collects their results.",
+        "reviewPicked": "**{agent}** called **{models}**, not the main agent's model. Calling another model is not a reroute by itself.",
+        "reviewWarmup": "A **warm-up** line is a short request that prepares the connection before the real answer ({rows}).", "routeAsked": "Called", "routeServed": "Answered by",
         "modeSingle": "One model", "modeSingleHint": "Does the model I picked really answer?",
         "modeAgents": "Persistent + sub-agents", "modeAgentsHint": "Which model does each spawned agent get?",
         "subAgents": "sub-agents", "agentGhost": "appears during the check", "agentNever": "never appeared",
@@ -179,6 +201,17 @@ VERDICT_TONE = {  # verdict -> row/hero tone
 
 def _tone_of(verdict: str) -> str:
     return VERDICT_TONE.get(verdict, "warn")
+
+
+def _row_list(numbers: List[int]) -> str:
+    """Line numbers as the table shows them, runs joined: [1, 2, 3, 5] -> "#1–3, #5"."""
+    runs: List[List[int]] = []
+    for n in sorted(numbers):
+        if runs and n == runs[-1][1] + 1:
+            runs[-1][1] = n
+        else:
+            runs.append([n, n])
+    return ", ".join(f"#{a}" if a == b else f"#{a}–{b}" for a, b in runs)
 
 
 def _is_pending(row: "live.LiveRow") -> bool:
@@ -433,7 +466,14 @@ body.opening .page > :nth-child(4) { animation-delay: .2s; }
 .card.foldable .fold .caret { display: inline-block; transform: rotate(90deg); }
 .card.foldable .fold:hover .caret, .card.foldable .fold:hover .cnthint { color: var(--accent-ink); }
 .card.folded .fold .caret { transform: none; }
-.card.folded .cols, .card.folded #c-rows { display: none; }
+.card.folded .cols, .card.folded #c-rows, .card.folded .review { display: none; }
+.review { margin: 0 4px 16px; padding: 13px 18px 14px; border-radius: 14px; border: 1px solid var(--edge); background: rgba(150, 165, 255, .07); }
+.review .rt { font-size: 13.5px; font-weight: 800; color: var(--ink); margin-bottom: 8px; }
+.review .rt span { margin-left: 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.review .rl { --c: var(--muted); display: flex; gap: 10px; padding: 3px 0; font-size: 13.5px; line-height: 1.6; color: var(--ink); }
+.review .rl::before { content: ""; flex: none; width: 7px; height: 7px; margin-top: 7px; border-radius: 50%; background: var(--c); }
+.review .rl[data-tone="ok"] { --c: var(--ok); } .review .rl[data-tone="bad"] { --c: var(--bad); }
+.review .rl[data-tone="warn"] { --c: var(--warn); } .review .rl[data-tone="wait"] { --c: var(--run); }
 .card .btns { margin-left: auto; display: flex; gap: 6px; }
 .cols, .row { display: grid; grid-template-columns: 30px 82px 1fr 110px 92px 190px; align-items: center; gap: 12px; }
 .withagent .cols, .withagent .row { grid-template-columns: 30px 132px 76px 1fr 92px 76px 104px; }
@@ -683,6 +723,7 @@ body.opening .page > :nth-child(4) { animation-delay: .2s; }
           <button class="quietbtn" id="btn-logs"></button>
         </div>
       </div>
+      <div class="review hidden" id="c-review"></div>
       <div class="cols" id="c-cols"></div>
       <div id="c-rows"></div>
       <div class="emptystate hidden" id="c-empty"><img id="c-empty-img" src="__MOOD_IDLE__" alt=""><span id="c-empty-text"></span></div>
@@ -991,6 +1032,10 @@ function render(vm) {
   $("c-card").classList.toggle("foldable", agentMode && c.rows.length > 0);
   $("c-card").classList.toggle("folded", agentMode && !(crd.logOpen && c.rows.length));
   $("c-card").classList.toggle("hidden", agentMode && !c.rows.length && !c.canCopy);  /* nothing in it yet */
+  const review = agentMode && c.rows.length ? c.review : [];
+  $("c-review").classList.toggle("hidden", !review.length);
+  $("c-review").innerHTML = '<div class="rt">' + esc(s.reviewTitle) + "<span>" + esc(s.reviewHint) + "</span></div>" +
+    review.map((r) => '<div class="rl" data-tone="' + esc(r.tone) + '"><div>' + md(r.text) + "</div></div>").join("");
   setRoute("c", agentMode ? [] : c.rows);  /* with several agents the map shows who got what */
   const phaseFlip = crd.prevPhase === "running" && c.phase === "done";  // replay the stagger on completion
   const animFrom = langChanged ? -1 : phaseFlip ? 0 :
@@ -1757,6 +1802,7 @@ class WebApp:
             "rows": self._live_rows(test.agg) if test is not None else [], "map": self._check_map(),
             "mapCount": self._map_count(test.agg) if test is not None else "",
             "rowCount": self._answers(len(test.agg.rows) if test is not None else 0),
+            "review": self._review(test.agg, running) if test is not None else [],
             "details": self._agents_details(), "canCheck": not running and not self.updating,
             "canCopy": test is not None and not running, "canJson": False, "canLogs": False,
             "model": self.agent_model, "effort": live.AGENT_TEST_EFFORT, "efforts": [live.AGENT_TEST_EFFORT],
@@ -1919,6 +1965,60 @@ class WebApp:
         subs = len([a for a in agents if a != live.MAIN_AGENT])
         parts = [self.u("agentsMain", n=1)] if live.MAIN_AGENT in agents else []
         return " + ".join(parts + ([self.u("agentsSub1") if subs == 1 else self.u("agentsSub", n=subs)] if subs else []))
+
+    def _review(self, agg: "live.LiveAggregator", running: bool) -> List[dict]:
+        """What the list of responses says, in a few sentences for the top of the list. Worked out from
+        the rows alone: no model is asked, so it costs nothing and cannot claim more than was seen."""
+        if not agg.rows:
+            return []
+        names = self._agent_names(agg)
+
+        def name(agent: Optional[str]) -> str:
+            return names.get(agent) or live.agent_label(agent, self.u("agentMain"))
+
+        out: List[dict] = []
+
+        def add(tone: str, key: str, **kw) -> None:
+            out.append({"tone": tone, "text": self.u(key, **kw)})
+
+        rerouted: Dict[tuple, List[int]] = {}
+        fine, unsure, pending = [], [], []
+        for r in agg.rows:
+            verdict = r.verdict()
+            if verdict == "REROUTED":
+                key = (r.agent, r.requested or "?", ", ".join(sorted(set(r.other_models()))))
+                rerouted.setdefault(key, []).append(r.n)
+            else:
+                (fine if verdict == "ok" else pending if running and _is_pending(r) else unsure).append(r.n)
+        for (agent, requested, served), rows in rerouted.items():
+            add("bad", "reviewBad", n=len(rows), rows=_row_list(rows), agent=name(agent), requested=requested, served=served)
+        if fine:
+            alone = not (rerouted or unsure)
+            add("ok", "reviewOkSoFar" if running and alone else "reviewOk" if alone else "reviewRest", n=len(fine))
+        if unsure:
+            add("warn", "reviewUnsure", n=len(unsure), rows=_row_list(unsure))
+        if pending:
+            add("wait", "reviewWaiting", n=len(pending), rows=_row_list(pending))
+
+        by_agent: Dict[Optional[str], List["live.LiveRow"]] = {}
+        for r in agg.rows:
+            by_agent.setdefault(r.agent, []).append(r)
+        add("info", "reviewWho", agents=", ".join(
+            self.u("reviewWhoOne", agent=name(a), count=self._answers(len(by_agent[a])), rows=_row_list([r.n for r in by_agent[a]]))
+            for a in sorted(by_agent, key=lambda a: a != live.MAIN_AGENT)))
+        main = by_agent.get(live.MAIN_AGENT, [])
+        subs = [a for a in by_agent if a and a != live.MAIN_AGENT]
+        if len(main) > 1 and subs:
+            add("info", "reviewWhy")
+        called = {r.requested for r in main if r.requested}
+        for a in subs:
+            other = list(dict.fromkeys(r.requested for r in by_agent[a] if r.requested and r.requested not in called))
+            if called and other:
+                add("info", "reviewPicked", agent=name(a), models=", ".join(other))
+        warmups = [r.n for r in agg.rows if r.kind == "warmup"]
+        if warmups:
+            add("info", "reviewWarmup", rows=_row_list(warmups))
+        return out
 
     def _agent_map(self, agg: "live.LiveAggregator", running: bool, always: bool = False) -> List[dict]:
         """The agents as a tree for the page: a list of roots, each with `kids`. The main agent is the

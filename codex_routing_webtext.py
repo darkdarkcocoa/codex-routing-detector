@@ -209,7 +209,8 @@ HELP: Dict[str, dict] = {
                 "모드로 부르고 서브에이전트 2개를 만들어 달라고 해요.",
                 "에이전트가 생길 때마다 **에이전트 지도**에 가지가 뻗어요. 파랗게 반짝이면 기다리는 중, 초록이면 정상, "
                 "빨강이면 바꿔치기예요. 라이브 모니터에서도 서브에이전트가 생기면 같은 지도가 나와요.",
-                "지도 아래 **응답 기록**은 접혀 있어요. 누르면 대답을 하나씩 모두 볼 수 있어요. 메인은 서브에이전트를 만들고 "
+                "지도 아래 **응답 기록**은 접혀 있어요. 누르면 맨 위에 기록을 정리한 **리뷰**가 나오고, 그 아래에서 대답을 하나씩 "
+                "볼 수 있어요. 리뷰는 앱이 기록만 보고 만들어서 사용량이 더 들지 않아요. 메인은 서브에이전트를 만들고 "
                 "기다리는 동안 여러 번 대답해서, 줄 수가 에이전트 수보다 많아요.",
                 "만들지 말지는 모델이 정해서 서브에이전트가 안 생길 때도 있어요. 그때는 정상이 아니라 **확인 필요**로 "
                 "알려 드려요.",
@@ -365,7 +366,8 @@ HELP: Dict[str, dict] = {
                 "Persistent mode and asked to spawn two sub-agents.",
                 "Every agent that appears grows a branch on the **Agent map**. A glowing blue line is waiting, green is "
                 "fine and red is a switcheroo. The live monitor draws the same map when sub-agents appear.",
-                "**Responses** under the map is folded; click it to see every single answer. The main agent answers "
+                "**Responses** under the map is folded; click it for a short **review** and every single answer. The "
+                "app works the review out from the list, so it uses no quota. The main agent answers "
                 "several times while it spawns and waits, so there are more lines than agents.",
                 "The model decides whether to spawn them, so sometimes none appear. That shows as **Needs a look**, "
                 "never as fine.",
