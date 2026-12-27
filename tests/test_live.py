@@ -355,6 +355,17 @@ def msg(direction: str, obj: dict, conn: int = 1, ts: float = 1000.0) -> crp.WsM
     return crp.WsMessage(direction, json.dumps(obj), ts, conn)
 
 
+def request(model: str, agent: str = "/root") -> dict:
+    """A response.create the way Codex 0.179 sends it: the agent's name sits in a JSON string."""
+    return {"type": "response.create", "model": model, "input": [{"role": "user"}],
+            "client_metadata": {"thread_id": "t", "x-codex-turn-metadata": json.dumps({"agent_name": agent})}}
+
+
+def answer(rid: str, model: str, status: str = "completed") -> dict:
+    return {"type": "response.completed" if status == "completed" else "response.created",
+            "response": {"id": rid, "model": model, "status": status}}
+
+
 class AggregatorTests(unittest.TestCase):
     def test_rerouted_turn_and_status_updates(self):
         agg = live.LiveAggregator()
@@ -462,6 +473,74 @@ class AggregatorTests(unittest.TestCase):
         self.assertEqual(agg.feed(crp.WsMessage("s2c", "[1,2]", 1.0, 1)), [])
         self.assertEqual(agg.unparsed, 2)
         self.assertEqual(agg.overall(), "NO_DATA")
+
+
+class AgentTests(unittest.TestCase):
+    def session(self, *steps):
+        agg = live.LiveAggregator()
+        for direction, obj, conn in steps:
+            agg.feed(msg(direction, obj, conn))
+        return agg
+
+    def test_agent_name_from_the_request_metadata(self):
+        self.assertEqual(live.agent_of(request("m", "/root/first")), "/root/first")
+        self.assertEqual(live.agent_of(request("m", " /root/a\n b ")), "/root/a b")  # stays on one line
+        self.assertEqual(len(live.agent_of(request("m", "x" * 500))), 120)
+
+    def test_missing_or_odd_metadata_gives_no_name(self):
+        for meta in (None, [], "x", {}, {"x-codex-turn-metadata": None}, {"x-codex-turn-metadata": "not json"},
+                     {"x-codex-turn-metadata": "[1]"}, {"x-codex-turn-metadata": {"agent_name": "/root"}},
+                     {"x-codex-turn-metadata": json.dumps({"agent_name": 7})},
+                     {"x-codex-turn-metadata": json.dumps({"agent_name": " "})}):
+            self.assertIsNone(live.agent_of({"client_metadata": meta}), meta)
+        self.assertIsNone(live.agent_of({}))
+        # an unnamed sub-agent is still told apart from the main one
+        self.assertEqual(live.agent_of({"client_metadata": {"x-openai-subagent": "review"}}), "/root/review")
+
+    def test_labels(self):
+        self.assertEqual([live.agent_label(a) for a in ("/root", "/root/tests/fix", "/other", None)],
+                         ["main", "tests/fix", "/other", "-"])
+        self.assertEqual(live.agent_label("/root", "메인"), "메인")
+
+    def test_sub_agents_are_summed_up_apart(self):
+        agg = self.session(
+            ("c2s", request("gpt-6-luna", "/root/second"), 2), ("s2c", answer("b1", "gpt-6-luna"), 2),
+            ("c2s", request("gpt-6.3-astra"), 1), ("s2c", answer("a1", "gpt-6.3-astra"), 1),
+            ("c2s", request("gpt-6.3-astra", "/root/first"), 3), ("s2c", answer("c1", "gpt-5.6-luna"), 3),
+            ("c2s", request("gpt-6.3-astra"), 1), ("s2c", answer("a2", "gpt-6.3-astra"), 1))
+        self.assertEqual([r.agent for r in agg.rows], ["/root/second", "/root", "/root/first", "/root"])
+        self.assertEqual([(a.agent, a.requested, a.served, a.others, a.responses, a.rerouted, a.overall) for a in agg.agents()], [
+            ("/root", ["gpt-6.3-astra"], ["gpt-6.3-astra"], [], 2, 0, "OK"),
+            ("/root/second", ["gpt-6-luna"], ["gpt-6-luna"], [], 1, 0, "OK"),  # another model on purpose: not a reroute
+            ("/root/first", ["gpt-6.3-astra"], ["gpt-5.6-luna"], ["gpt-5.6-luna"], 1, 1, "REROUTED")])
+        report = agg.report()
+        self.assertIn("agent main: gpt-6.3-astra -> gpt-6.3-astra  responses=2 rerouted=0  OK", report)
+        self.assertIn("agent first: gpt-6.3-astra -> gpt-5.6-luna  responses=1 rerouted=1  REROUTED", report)
+        lines = report.splitlines()
+        col = next(line for line in lines if "served by" in line).index("agent")
+        table = [line for line in lines if line.lstrip()[:2] in ("1 ", "2 ", "3 ", "4 ")]
+        self.assertEqual([line[col:].split()[0] for line in table], ["second", "main", "first", "main"])
+        self.assertIn(" first ", live._cli_line(agg.rows[2]))
+
+    def test_no_summary_without_a_sub_agent(self):
+        agg = self.session(("c2s", request("gpt-6-astra"), 1), ("s2c", answer("a", "gpt-6-astra"), 1),
+                           ("c2s", {"type": "response.create", "model": "gpt-6-astra"}, 2),
+                           ("s2c", answer("b", "gpt-6-astra"), 2))
+        self.assertEqual([r.agent for r in agg.rows], ["/root", None])
+        self.assertEqual(agg.agents(), [])
+        self.assertNotIn("agent main", agg.report())
+
+    def test_request_decoded_late_still_names_the_agent(self):
+        agg = self.session(("s2c", answer("a", "gpt-6-luna", "in_progress"), 5))
+        self.assertIsNone(agg.rows[0].agent)
+        agg.feed(msg("c2s", request("gpt-6-luna", "/root/late"), 5))
+        agg.feed(msg("s2c", answer("a", "gpt-6-luna"), 5))
+        self.assertEqual((agg.rows[0].agent, agg.rows[0].verdict()), ("/root/late", "ok"))
+
+    def test_error_row_keeps_the_agent(self):
+        agg = self.session(("c2s", request("gpt-6-luna", "/root/busy"), 1),
+                           ("s2c", {"type": "error", "error": {"code": "server_is_overloaded", "message": "busy"}}, 1))
+        self.assertEqual((agg.rows[0].agent, agg.agents()[0].overall), ("/root/busy", "ERROR"))
 
 
 # ------------------------------------------------------------------ session control

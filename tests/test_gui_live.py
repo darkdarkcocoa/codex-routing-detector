@@ -127,6 +127,19 @@ class LiveTab(unittest.TestCase):
         self.assertEqual(len(self.app.live_tree.get_children()), 0)
         self.assertIn("Live monitor off", self.app.live_banner.cget("text"))
 
+    def test_sub_agent_column_and_summary(self):
+        self.app.start_live(confirm=False)
+        self._pump(0.3)
+        for conn, agent, model in ((1, "/root", "gpt-6.3-astra"), (2, "/root/tests", "gpt-6-luna")):
+            self._feed(msg("c2s", {"type": "response.create", "model": model, "input": [{"role": "user"}],
+                                   "client_metadata": {"x-codex-turn-metadata": json.dumps({"agent_name": agent})}}, conn),
+                       msg("s2c", {"type": "response.completed", "response": {"id": f"r{conn}", "model": model,
+                                                                              "status": "completed"}}, conn))
+        self.assertEqual([self.app.live_tree.set(i, "agent") for i in self.app.live_tree.get_children()], ["main", "tests"])
+        self.assertIn("By agent: main gpt-6.3-astra → gpt-6.3-astra (1); tests gpt-6-luna → gpt-6-luna (1).",
+                      self.app.lbl_live_brief.cget("text"))
+        self.app.stop_live(ask=False)
+
     def test_codex_exit_ends_the_session_and_ok_summary(self):
         self.app.start_live(confirm=False)
         self._feed(msg("c2s", {"type": "response.create", "model": "gpt-6-astra"}),

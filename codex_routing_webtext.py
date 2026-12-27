@@ -229,7 +229,7 @@ HELP: Dict[str, dict] = {
                 "아주 조금 차감되고, 라이브 모니터는 스스로 요청을 보내지 않아요.",
                 "검사 로그에는 스레드 ID, 계정 사용자 ID, 검사 프롬프트가 남아요. 토큰과 쿠키는 없고, 요청 본문과 "
                 "홈 폴더 경로도 적지 않아요.",
-                "라이브 모니터는 모델 이름·응답 ID·상태·시각·오류 코드와 계정 플랜·사용량만 메모리에 둬요. "
+                "라이브 모니터는 모델 이름·에이전트 이름·응답 ID·상태·시각·오류 코드와 계정 플랜·사용량만 메모리에 둬요. "
                 "프롬프트·파일·답변은 지나가기만 하고 저장하지 않아요.",
                 "프록시는 127.0.0.1에서만 연결을 받고, 인증서는 이번 세션용으로 만들었다가 끝나면 지워요. 시스템 "
                 "인증서 저장소에는 아무것도 설치하지 않아요.",
@@ -288,7 +288,8 @@ HELP: Dict[str, dict] = {
                  "text": "Codex CLI 창이 새로 열려요. 그 창에서 평소처럼 작업하면 돼요."},
                 {"icon": "🔍", "title": "대답한 모델을 한 줄씩 적어요",
                  "text": "Codex가 모델을 부를 때마다 실제로 누가 대답했는지 확인해서, 요청한 모델과 대답한 모델을 "
-                         "한 줄에 나란히 적어요. 판정은 줄 색으로 보여 줘요."},
+                         "한 줄에 나란히 적어요. 판정은 줄 색으로 보여 줘요. 서브에이전트가 생기면 이름을 붙이고 "
+                         "표 위에 따로 모아 줘요."},
                 {"icon": "🚦", "title": "초록은 정상, 빨강은 바꿔치기",
                  "text": "초록이면 고른 모델이 대답한 거고, 빨강이면 몰래 다른 모델로 넘어간 거예요. 주황이면 서버 "
                          "오류처럼 한 번 확인해 볼 일이 생긴 거예요."},
@@ -374,8 +375,8 @@ HELP: Dict[str, dict] = {
                 "any other Codex usage, and the live monitor sends nothing of its own.",
                 "Check logs keep your thread ids, your account user id and the probe prompt. No tokens or cookies, "
                 "and never the request body or your home folder path.",
-                "The live monitor keeps only model names, response ids, statuses, times, error codes and your "
-                "plan and usage line, in memory. Prompts, files and answers pass through and are never saved.",
+                "The live monitor keeps only model names, agent names, response ids, statuses, times, error "
+                "codes and your plan and usage line, in memory. Prompts, files and answers pass through and are never saved.",
                 "The proxy listens on 127.0.0.1 only, and its certificate is made for the session and deleted "
                 "afterwards. Nothing is installed in the system certificate store.",
                 "At startup I ask `api.github.com` once whether a newer version exists. The exe then downloads it "
@@ -438,7 +439,8 @@ HELP: Dict[str, dict] = {
                  "text": "A new Codex CLI window opens. Work in it just like you always do."},
                 {"icon": "🔍", "title": "One line per answer",
                  "text": "Every time Codex calls a model, I check which one really answered and add a line with the "
-                         "model Codex asked for next to the one that answered. The line's color shows the verdict."},
+                         "model Codex asked for next to the one that answered. The line's color shows the verdict. "
+                         "Sub-agents are named, with a summary above the table."},
                 {"icon": "🚦", "title": "Green is good, red is a switcheroo",
                  "text": "Green means the model you chose answered. Red means it was quietly swapped for another "
                          "one. Amber means something needs a look, like a server error."},

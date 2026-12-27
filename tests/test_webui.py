@@ -188,6 +188,37 @@ class LiveFlow(WebUiBase):
         for m in messages:
             self.app.monitor.events.put(("message", m))
 
+    def test_sub_agents_have_a_name_and_a_summary(self):
+        def ask(agent, model, conn):
+            return msg("c2s", {"type": "response.create", "model": model, "input": [{"role": "user"}],
+                               "client_metadata": {"x-codex-turn-metadata": json.dumps({"agent_name": agent})}}, conn)
+
+        def done(rid, model, conn):
+            return msg("s2c", {"type": "response.completed", "response": {"id": rid, "model": model,
+                                                                          "status": "completed"}}, conn)
+        self.start()
+        self.feed(ask("/root", "gpt-6.3-astra", 1), done("a", "gpt-6.3-astra", 1))
+        vm = self.wait_vm(lambda v: len(v["live"]["rows"]) == 1)
+        self.assertEqual((vm["live"]["rows"][0]["agent"], vm["live"]["agents"]), ("main", []))
+        self.feed(ask("/root/tests", "gpt-6-luna", 2), done("b", "gpt-6-luna", 2),
+                  ask("/root/docs", "gpt-6.3-astra", 3), done("c", "gpt-5.6-luna", 3))
+        vm = self.wait_vm(lambda v: len(v["live"]["rows"]) == 3)
+        self.assertEqual([(r["agent"], r["sub"]) for r in vm["live"]["rows"]],
+                         [("main", False), ("tests", True), ("docs", True)])
+        self.assertEqual([(a["agent"], a["requested"], [(m["model"], m["other"]) for m in a["served"]], a["count"], a["bad"], a["tone"])
+                          for a in vm["live"]["agents"]], [
+            ("main", "gpt-6.3-astra", [("gpt-6.3-astra", False)], "1 response", "", "ok"),
+            ("tests", "gpt-6-luna", [("gpt-6-luna", False)], "1 response", "", "ok"),
+            ("docs", "gpt-6.3-astra", [("gpt-5.6-luna", True)], "1 response", "1 rerouted", "bad")])
+        # the card names the model that was swapped, not the one the other sub-agent asked for and got
+        self.assertIn("Codex called gpt-6.3-astra, but 1 of 3 responses came from gpt-5.6-luna", plain(vm["live"]["brief"]))
+        self.app.set_lang("ko")
+        live_vm = self.app.build_vm()["live"]
+        self.assertEqual((live_vm["rows"][0]["agent"], live_vm["agents"][2]["bad"]), ("메인", "바꿔치기 1개"))
+        self.app.stop_live()
+        self.app.clear_live()
+        self.assertEqual(self.app.build_vm()["live"]["agents"], [])
+
     def test_live_rows_summary_stop_and_clear(self):
         self.start()
         vm = self.wait_vm(lambda v: "proxy listening" in v["live"]["notes"])

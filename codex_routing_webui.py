@@ -78,7 +78,8 @@ UI: Dict[str, Dict[str, str]] = {
         "results": "응답 기록", "copy": "보고서 복사", "json": "JSON 저장", "logs": "로그 폴더",
         "clear": "지우기",
         "colKind": "종류", "colRoute": "요청 → 실제 응답", "colStatus": "상태", "colTime": "시각",
-        "colId": "응답 ID", "routeAsked": "부른 모델", "routeServed": "대답한 모델",
+        "colId": "응답 ID", "colAgent": "에이전트", "agentMain": "메인", "agentsTitle": "에이전트별 요약",
+        "agentCount": "응답 {n}개", "agentCount1": "응답 1개", "agentBad": "바꿔치기 {n}개", "routeAsked": "부른 모델", "routeServed": "대답한 모델",
         "empty": "아직 검사하지 않았어요. 버튼 한 번만 눌러 주세요.",
         "liveEmpty": "Codex 창에서 뭐든 입력하면 여기에 한 줄씩 쌓여요.",
         "details": "상세 정보", "detailsHint": "계정 · Codex 경로 · 로그 위치",
@@ -111,7 +112,8 @@ UI: Dict[str, Dict[str, str]] = {
         "results": "Responses", "copy": "Copy report", "json": "Save JSON", "logs": "Log folder",
         "clear": "Clear",
         "colKind": "Kind", "colRoute": "Requested → Served by", "colStatus": "Status", "colTime": "Time",
-        "colId": "Response id", "routeAsked": "Called", "routeServed": "Answered by",
+        "colId": "Response id", "colAgent": "Agent", "agentMain": "main", "agentsTitle": "By agent",
+        "agentCount": "{n} responses", "agentCount1": "1 response", "agentBad": "{n} rerouted", "routeAsked": "Called", "routeServed": "Answered by",
         "empty": "Nothing checked yet. One press is all it takes.",
         "liveEmpty": "Type anything in the Codex window and it shows up here.",
         "details": "Details", "detailsHint": "account · codex path · logs",
@@ -394,6 +396,23 @@ body.opening .page > :nth-child(4) { animation-delay: .2s; }
 .card .count { font-size: 12px; font-weight: 800; color: var(--accent-ink); background: rgba(139, 123, 255, .16); border-radius: 999px; padding: 2px 9px; }
 .card .btns { margin-left: auto; display: flex; gap: 6px; }
 .cols, .row { display: grid; grid-template-columns: 30px 82px 1fr 110px 92px 190px; align-items: center; gap: 12px; }
+.withagent .cols, .withagent .row { grid-template-columns: 30px 110px 76px 1fr 96px 80px 118px; }
+.row .agent { font-size: 13px; font-weight: 700; color: var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .agent.sub, .agentbox .name.sub { color: var(--accent-ink); }
+.agents { padding: 0 4px 14px; }
+.agents .cap { padding: 0 10px 8px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.agents .boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; max-height: 216px; overflow-y: auto; }
+.agentbox { padding: 10px 14px; border-radius: 11px; background: rgba(255, 255, 255, .03); border: 1px solid var(--field-edge); min-width: 0; }
+.agentbox[data-tone="bad"] { background: rgba(255, 88, 114, .07); border-color: rgba(255, 88, 114, .45); }
+.agentbox .top { display: flex; align-items: baseline; gap: 8px; font-size: 13px; }
+.agentbox .name { font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.agentbox .num { margin-left: auto; flex: none; font-size: 12px; color: var(--muted); }
+.agentbox .num .bad { color: var(--bad); font-weight: 800; }
+.agentbox .path { margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--body); overflow-wrap: anywhere; }
+.agentbox .path .srv { color: var(--ok); }
+.agentbox .path .srv.other { color: var(--bad); }
+.agentbox[data-tone="warn"] .path .srv { color: var(--warn); }
+.agentbox[data-tone="idle"] .path .srv { color: var(--muted); }
 .cols { padding: 0 14px 8px; font-size: 12px; font-weight: 700; color: var(--muted); }
 .row { position: relative; padding: 12px 14px; border-radius: 11px; margin-bottom: 4px; background: rgba(255, 255, 255, .03);
   border: 1px solid transparent; transition: background .15s ease, border-color .15s ease; }
@@ -409,7 +428,7 @@ body.opening .page > :nth-child(4) { animation-delay: .2s; }
 .row[data-tone="bad"] .dot { color: var(--bad); background: rgba(255, 88, 114, .16); }
 .row[data-tone="warn"] .dot { color: var(--warn); background: rgba(255, 181, 71, .16); }
 .row[data-tone="idle"] .dot { color: var(--muted); background: rgba(255, 255, 255, .08); }
-.row .kind { justify-self: start; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 7px; background: var(--field); color: var(--body); }
+.row .kind { justify-self: start; white-space: nowrap; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 7px; background: var(--field); color: var(--body); }
 .row .route { display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 700; min-width: 0; flex-wrap: nowrap; }
 .row .route .req { color: var(--body); }
 .row .route .arr { color: var(--faint); }
@@ -609,7 +628,7 @@ body.opening .page > :nth-child(4) { animation-delay: .2s; }
       <span class="tail plain" id="l-proxy">—</span>
     </div>
 
-    <div class="card win">
+    <div class="card win withagent">
       <div class="head">
         <span class="title" id="l-results"></span><span class="count" id="l-count">0</span>
         <div class="btns">
@@ -617,6 +636,7 @@ body.opening .page > :nth-child(4) { animation-delay: .2s; }
           <button class="quietbtn" id="btn-liveclear"></button>
         </div>
       </div>
+      <div class="agents hidden" id="l-agents"><div class="cap" id="l-agentscap"></div><div class="boxes" id="l-agentboxes"></div></div>
       <div class="cols" id="l-cols"></div>
       <div id="l-rows"></div>
       <div class="emptystate hidden" id="l-empty"><img id="l-empty-img" src="__MOOD_IDLE__" alt=""><span id="l-empty-text"></span></div>
@@ -722,6 +742,7 @@ function renderRows(holder, rows, animateFrom) {
     if (r.verdict) d.title = r.verdict;
     d.innerHTML =
       '<div class="dot">' + esc(r.n) + "</div>" +
+      (r.agent === undefined ? "" : '<div class="agent' + (r.sub ? " sub" : "") + '" title="' + esc(r.agent) + '">' + esc(r.agent) + "</div>") +
       '<div class="kind">' + esc(r.kind) + "</div>" +
       '<div class="route"><span class="req">' + esc(r.requested) + '</span><span class="arr">&#8594;</span><span class="srv">' + esc(r.served) + "</span></div>" +
       '<div class="st">' + esc(r.status) + "</div>" +
@@ -729,6 +750,16 @@ function renderRows(holder, rows, animateFrom) {
       '<div class="rid" title="' + esc(r.rid) + '">' + esc(r.rid) + "</div>";
     holder.appendChild(d);
   });
+}
+
+function renderAgents(agents) {
+  $("l-agents").classList.toggle("hidden", !agents.length);
+  $("l-agentboxes").innerHTML = agents.map((a) =>
+    '<div class="agentbox" data-tone="' + esc(a.tone) + '" title="' + esc(a.verdict) + '"><div class="top">' +
+    '<span class="name' + (a.sub ? " sub" : "") + '" title="' + esc(a.agent) + '">' + esc(a.agent) + "</span>" +
+    '<span class="num">' + (a.bad ? '<span class="bad">' + esc(a.bad) + "</span> · " : "") + esc(a.count) + "</span></div>" +
+    '<div class="path">' + esc(a.requested) + " &#8594; " + (a.served.map((m) =>
+      '<span class="srv' + (m.other ? " other" : "") + '">' + esc(m.model) + "</span>").join(", ") || "-") + "</div></div>").join("");
 }
 
 function bopHero(el) { el.classList.remove("bop"); void el.offsetWidth; el.classList.add("bop"); }  /* no style: the verdict types itself out instead */
@@ -764,9 +795,10 @@ function renderStatics() {
   $("c-results").textContent = s.results; $("l-results").textContent = s.results;
   $("btn-copy").textContent = s.copy; $("btn-json").textContent = s.json; $("btn-logs").textContent = s.logs;
   $("btn-livecopy").textContent = s.copy; $("btn-liveclear").textContent = s.clear;
-  const cols = "<div>#</div><div>" + esc(s.colKind) + "</div><div>" + esc(s.colRoute) + "</div><div>" +
+  const cols = (agent) => "<div>#</div>" + (agent ? "<div>" + esc(s.colAgent) + "</div>" : "") + "<div>" + esc(s.colKind) + "</div><div>" + esc(s.colRoute) + "</div><div>" +
     esc(s.colStatus) + "</div><div>" + esc(s.colTime) + "</div><div>" + esc(s.colId) + "</div>";
-  $("c-cols").innerHTML = cols; $("l-cols").innerHTML = cols;
+  $("c-cols").innerHTML = cols(false); $("l-cols").innerHTML = cols(true);
+  $("l-agentscap").textContent = s.agentsTitle;
   $("c-dlabel").textContent = s.details; $("c-dhint").textContent = s.detailsHint;
   $("l-dlabel").textContent = s.details; $("l-dhint").textContent = s.detailsHintLive;
   $("l-folderlabel").textContent = s.liveFolder;
@@ -879,6 +911,7 @@ function render(vm) {
   $("l-count").textContent = l.rows.length;
   setRoute("l", l.rows);
   const lAnimFrom = langChanged ? -1 : (l.rows.length > Math.max(0, crd.prevRows.live) ? Math.max(0, crd.prevRows.live) : -1);
+  renderAgents(l.agents);
   renderRows($("l-rows"), l.rows, lAnimFrom);
   crd.prevRows.live = l.rows.length;
   $("l-empty").classList.toggle("hidden", l.rows.length > 0);
@@ -1529,7 +1562,9 @@ class WebApp:
         verdicts = [r.verdict() for r in settled]
         if "REROUTED" in verdicts:
             served = sorted({m for r in settled for m in r.other_models()})
-            brief = " ".join([self.v("liveBadBrief", requested=requested, served=", ".join(served) or "?",
+            # only the models that were swapped: sub-agents may have asked for others and got them
+            swapped = ", ".join(sorted({r.requested for r, v in zip(settled, verdicts) if v == "REROUTED"}))
+            brief = " ".join([self.v("liveBadBrief", requested=swapped, served=", ".join(served) or "?",
                                      bad=verdicts.count("REROUTED"), total=len(settled)), self.v("badTip")])
             return "bad", self.u("liveChipBad"), self.u("badHead"), brief
         ok_turn = any(r.kind == "turn" and v == "ok" for r, v in zip(settled, verdicts))
@@ -1556,11 +1591,26 @@ class WebApp:
         rows = []
         for r in self.agg.rows:
             v = r.verdict()
-            rows.append({"n": r.n, "kind": kind_name.get(r.kind, r.kind), "requested": r.requested or "?",
+            rows.append({"n": r.n, "agent": live.agent_label(r.agent, self.u("agentMain")),
+                         "sub": bool(r.agent) and r.agent != live.MAIN_AGENT,
+                         "kind": kind_name.get(r.kind, r.kind), "requested": r.requested or "?",
                          "served": r.served or "-", "status": r.status or r.error_code or "-",
                          "time": time.strftime("%H:%M:%S", time.localtime(r.first_seen)),
                          "rid": r.response_id, "tone": _tone_of(v), "verdict": v})
         return rows
+
+    def _live_agents(self) -> List[dict]:
+        out = []
+        waiting = {r.agent for r in self.agg.rows} - {r.agent for r in self.agg.rows if not _is_pending(r)}
+        for a in self.agg.agents():
+            tone = {"REROUTED": "bad", "OK": "ok"}.get(a.overall, "idle" if a.agent in waiting else "warn")
+            out.append({"agent": live.agent_label(a.agent, self.u("agentMain")),
+                        "sub": bool(a.agent) and a.agent != live.MAIN_AGENT,
+                        "requested": ", ".join(a.requested) or "?", "served": [{"model": m, "other": m in a.others} for m in a.served],
+                        "count": self.u("agentCount1") if a.responses == 1 else self.u("agentCount", n=a.responses),
+                        "bad": self.u("agentBad", n=a.rerouted) if a.rerouted else "",
+                        "tone": tone, "verdict": a.overall})
+        return out
 
     def _live_status_line(self) -> str:
         mon = self.monitor
@@ -1581,7 +1631,7 @@ class WebApp:
         return {
             "on": running, "tone": tone, "chip": chip, "head": head, "brief": brief,
             "status": self._live_status_line(),
-            "rows": self._live_rows(), "notes": "\n".join(self.live_lines),
+            "rows": self._live_rows(), "agents": self._live_agents(), "notes": "\n".join(self.live_lines),
             "cfgModel": model or self.s("live_cfg_none"), "cfgEffort": effort or self.s("live_cfg_none"),
             "cfgSource": src,
             "folder": cmc.display_path(self.live_dir), "folderFull": self.live_dir,

@@ -110,7 +110,7 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "live_stop_confirm": "Stopping closes the Codex window that is being watched. Stop now?",
         "live_close_confirm": "The live monitor is running. Closing this window also closes the watched Codex window. Close?",
         "live_copy": "Copy live report", "live_clear": "Clear",
-        "col_time": "Time",
+        "col_time": "Time", "col_agent": "Agent", "agent_main": "main", "brief_live_agents": "By agent: {agents}.",
         "banner_live_idle": "Live monitor off",
         "banner_live_waiting": "Watching... waiting for the first request",
         "banner_live_ok": "OK so far: {n} response(s) served as requested",
@@ -205,7 +205,7 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "live_stop_confirm": "중지하면 감시 중인 Codex 창도 닫힙니다. 중지할까요?",
         "live_close_confirm": "라이브 모니터가 실행 중입니다. 이 창을 닫으면 감시 중인 Codex 창도 닫힙니다. 닫을까요?",
         "live_copy": "라이브 보고서 복사", "live_clear": "지우기",
-        "col_time": "시각",
+        "col_time": "시각", "col_agent": "에이전트", "agent_main": "메인", "brief_live_agents": "에이전트별: {agents}.",
         "banner_live_idle": "라이브 모니터 꺼짐",
         "banner_live_waiting": "감시 중... 첫 요청을 기다립니다",
         "banner_live_ok": "지금까지 정상: 응답 {n}개 모두 요청대로",
@@ -283,7 +283,7 @@ COST AND PRIVACY
 
 One check sends two requests per model (warm-up plus turn), counted like any other Codex usage. The live monitor sends nothing of its own.
 Check logs contain your thread ids, account user id and the probe prompt, but no tokens or cookies; the request body and your home directory are never written.
-The live monitor keeps only model names, response ids, statuses, timestamps and error codes, in memory. Your prompts, files and the model's answers pass through it and are never stored. It listens on 127.0.0.1 only and uses a certificate that is created for the session and deleted afterwards; nothing is installed in the system certificate store.
+The live monitor keeps only model names, agent names, response ids, statuses, timestamps and error codes, in memory. Your prompts, files and the model's answers pass through it and are never stored. It listens on 127.0.0.1 only and uses a certificate that is created for the session and deleted afterwards; nothing is installed in the system certificate store.
 """,
     "ko": """기본 사용법
 
@@ -320,7 +320,7 @@ Codex 데스크톱 앱은 감시할 수 없습니다. 패키지 형태로 설치
 
 검사 한 번에 모델당 요청 2개(웜업 + 턴)가 나가며, 일반 Codex 사용량으로 차감됩니다. 라이브 모니터는 스스로 요청을 보내지 않습니다.
 검사 로그에는 스레드 ID, 계정 사용자 ID, 검사 프롬프트가 남지만 토큰과 쿠키는 없고, 요청 본문과 홈 폴더 경로는 기록되지 않습니다.
-라이브 모니터는 모델명, 응답 ID, 상태, 시각, 오류 코드만 메모리에 둡니다. 프롬프트, 파일, 모델의 답변은 그대로 지나가며 저장하지 않습니다. 127.0.0.1에서만 듣고, 인증서는 이번 세션용으로 만들었다가 끝나면 지웁니다. 시스템 인증서 저장소에는 아무것도 설치하지 않습니다.
+라이브 모니터는 모델명, 에이전트 이름, 응답 ID, 상태, 시각, 오류 코드만 메모리에 둡니다. 프롬프트, 파일, 모델의 답변은 그대로 지나가며 저장하지 않습니다. 127.0.0.1에서만 듣고, 인증서는 이번 세션용으로 만들었다가 끝나면 지웁니다. 시스템 인증서 저장소에는 아무것도 설치하지 않습니다.
 """,
 }
 
@@ -577,20 +577,26 @@ def feed_fake_live(app: "App") -> None:
     def m(direction: str, obj: dict, conn: int, dt: float) -> crp.WsMessage:
         return crp.WsMessage(direction, json.dumps(obj), now + dt, conn)
 
+    def ask(agent: str, model: str) -> dict:
+        return {"type": "response.create", "model": model, "input": [{"role": "user"}],
+                "client_metadata": {"x-codex-turn-metadata": json.dumps({"agent_name": agent})}}
+
     resp = lambda rid, model, status, prev=None, dt=0.0, conn=1: m(  # noqa: E731
         "s2c", {"type": "response.completed" if status == "completed" else "response.created",
                 "response": {"id": rid, "model": model, "status": status, "previous_response_id": prev}}, conn, dt)
     events = [
         ("ws_open", {"conn": 1, "routing_hint": "model=gpt-6-astra;tier=priority", "watched": True, "deflate": True}),
-        ("message", m("c2s", {"type": "response.create", "model": "gpt-6-astra"}, 1, 0)),
+        ("message", m("c2s", dict(ask("/root", "gpt-6-astra"), input=[]), 1, 0)),
         ("message", m("s2c", {"type": "codex.rate_limits", "plan_type": "pro",
                               "rate_limits": {"primary": {"used_percent": 9}, "limit_reached": False}}, 1, 0)),
         ("message", resp("resp_0000000000000000000000000000000000000000000000000001", "gpt-5.6-luna", "in_progress", dt=0.1)),
         ("message", resp("resp_0000000000000000000000000000000000000000000000000001", "gpt-5.6-luna", "completed", dt=0.1)),
-        ("message", m("c2s", {"type": "response.create", "model": "gpt-6-astra", "input": [{"role": "user"}]}, 1, 1)),
+        ("message", m("c2s", ask("/root", "gpt-6-astra"), 1, 1)),
         ("message", resp("resp_0000000000000000000000000000000000000000000000000002", "gpt-5.6-luna", "in_progress", "resp_1", 1.2)),
         ("message", resp("resp_0000000000000000000000000000000000000000000000000002", "gpt-5.6-luna", "completed", "resp_1", 1.2)),
-        ("message", m("c2s", {"type": "response.create", "model": "gpt-6-astra", "input": [{"role": "user"}]}, 1, 40)),
+        ("message", m("c2s", ask("/root/write_tests", "gpt-6-luna"), 2, 20)),
+        ("message", resp("resp_0000000000000000000000000000000000000000000000000004", "gpt-6-luna", "completed", "resp_0", 21, 2)),
+        ("message", m("c2s", ask("/root", "gpt-6-astra"), 1, 40)),
         ("message", resp("resp_0000000000000000000000000000000000000000000000000003", "gpt-6-astra", "completed", "resp_2", 41)),
     ]
     for ev in events:
@@ -1319,9 +1325,9 @@ class App:
         table = self._card(page, "panel_results", "mint", 230, row=5, column=0, sticky="nsew", padx=0, pady=(0, 8))
         table.columnconfigure(0, weight=1)
         table.rowconfigure(0, weight=1)
-        cols = ("n", "time", "requested", "kind", "served", "status", "verdict", "rid")
+        cols = ("n", "time", "requested", "kind", "served", "status", "verdict", "agent", "rid")
         self.live_tree = ttk.Treeview(table, columns=cols, show="headings", height=5)
-        widths = {"n": 36, "time": 80, "requested": 160, "kind": 80, "served": 160, "status": 110, "verdict": 110, "rid": 400}
+        widths = {"n": 36, "time": 80, "requested": 160, "kind": 80, "served": 160, "status": 110, "verdict": 110, "agent": 120, "rid": 400}
         for c in cols:
             self.live_tree.column(c, width=widths[c], minwidth=widths[c], anchor="w", stretch=(c == "rid"))
         for v, (bg, fg, _g) in VERDICT_STYLE.items():
@@ -1421,7 +1427,8 @@ class App:
         self.lbl_live_brief_title.configure(text=self.s("brief"))
         self.lbl_live_notes_title.configure(text=self.s("notes"))
         for c, key in (("n", "col_n"), ("time", "col_time"), ("requested", "col_requested"), ("kind", "col_kind"),
-                       ("served", "col_served"), ("status", "col_status"), ("verdict", "col_verdict"), ("rid", "col_id")):
+                       ("served", "col_served"), ("status", "col_status"), ("verdict", "col_verdict"),
+                       ("agent", "col_agent"), ("rid", "col_id")):
             self.live_tree.heading(c, text=self.s(key))
         self._show_config()
         self.live_tree.delete(*self.live_tree.get_children())
@@ -1780,7 +1787,7 @@ class App:
         v = row.verdict()
         values = (row.n, time.strftime("%H:%M:%S", time.localtime(row.first_seen)), row.requested or "?",
                   kind_name.get(row.kind, row.kind), row.served or "-", row.status or row.error_code or "-", v,
-                  row.response_id)
+                  live.agent_label(row.agent, self.s("agent_main")), row.response_id)
         item = self.live_items.get(row.n)
         if item is None:
             self.live_items[row.n] = self.live_tree.insert("", "end", values=values, tags=(v,))
@@ -1798,6 +1805,7 @@ class App:
         if overall == "REROUTED":
             bad = counts.get("REROUTED", 0)
             served = sorted({m for r in agg.rows for m in r.other_models()})
+            requested = ", ".join(sorted({r.requested for r in agg.rows if r.requested and r.other_models()}))
             self._set_banner("REROUTED", self.s("banner_live_rerouted", pairs="; ".join(agg.pairs()), bad=bad, total=total), "live")
             brief = [self.s("brief_live_rerouted", bad=bad, total=total, served=", ".join(served) or "?", requested=requested)]
             acct = self._live_account_sentence()
@@ -1826,6 +1834,11 @@ class App:
             brief = [self.s("brief_live_idle")]
         if running and overall in ("REROUTED", "OK", "UNSUPPORTED", "ERROR"):
             brief.insert(0, self.s("brief_live_running"))
+        agents = agg.agents()
+        if agents:
+            brief.append(self.s("brief_live_agents", agents="; ".join(
+                f"{live.agent_label(a.agent, self.s('agent_main'))} {', '.join(a.requested) or '?'} → "
+                f"{', '.join(a.served) or '-'} ({a.responses})" for a in agents)))
         self.lbl_live_brief.configure(text=" ".join(brief))
 
     def _live_account_sentence(self) -> Optional[str]:

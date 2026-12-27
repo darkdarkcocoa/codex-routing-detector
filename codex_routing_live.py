@@ -3,8 +3,8 @@
 
 The session is started by this module in a new terminal window with HTTPS_PROXY pointing at
 the built-in proxy (codex_routing_proxy) and CODEX_CA_CERTIFICATE pointing at its throw-away
-CA. Every message on the responses WebSocket is decoded in memory; only model names,
-response ids, statuses, timestamps and error codes are kept. Prompts, file contents and the
+CA. Every message on the responses WebSocket is decoded in memory; only model names, agent
+names, response ids, statuses, timestamps and error codes are kept. Prompts, file contents and the
 model's answers pass through and are never stored.
 
 Only the Codex CLI can be watched: the Codex desktop app is a packaged (MSIX) application
@@ -60,6 +60,50 @@ def config_mtime() -> Optional[float]:
 
 
 # ------------------------------------------------------------------ aggregation
+MAIN_AGENT = "/root"
+
+
+def agent_of(request: dict) -> Optional[str]:
+    """Which of Codex's agents sent this `response.create`: "/root" is the main one, "/root/<name>" a
+    sub-agent it spawned. Codex writes this into the request's own metadata (seen with 0.179); it is
+    not a documented interface, so anything unexpected simply gives None."""
+    meta = request.get("client_metadata")
+    if not isinstance(meta, dict):
+        return None
+    try:
+        turn = json.loads(meta.get("x-codex-turn-metadata") or "{}")
+    except (TypeError, ValueError):
+        turn = {}
+    name = turn.get("agent_name") if isinstance(turn, dict) else None
+    if not (isinstance(name, str) and name.strip()):
+        kind = meta.get("x-openai-subagent")  # what sort of sub-agent, when it has no name
+        if not (isinstance(kind, str) and kind.strip()):
+            return None
+        name = f"{MAIN_AGENT}/{kind.strip()}"
+    return " ".join(name.split())[:120]
+
+
+def agent_label(agent: Optional[str], main: str = "main") -> str:
+    """Short name for a table: "/root" -> `main`, "/root/tests/fix" -> "tests/fix"."""
+    if not agent:
+        return "-"
+    if agent == MAIN_AGENT:
+        return main
+    return agent[len(MAIN_AGENT) + 1:] if agent.startswith(MAIN_AGENT + "/") else agent
+
+
+@dataclass
+class AgentSummary:
+    """All responses one agent got in this session."""
+    agent: Optional[str]
+    requested: List[str]
+    served: List[str]
+    others: List[str]  # the served models it had not asked for
+    responses: int
+    rerouted: int
+    overall: str  # like LiveAggregator.overall(), for this agent alone
+
+
 @dataclass
 class LiveRow:
     """One server response object seen during the session (the table shows one line per row)."""
@@ -71,6 +115,7 @@ class LiveRow:
     record: Optional[cmc.ResponseRecord] = None
     error_code: Optional[str] = None
     error_message: Optional[str] = None
+    agent: Optional[str] = None  # see agent_of()
 
     @property
     def response_id(self) -> str:
@@ -101,6 +146,7 @@ class LiveRow:
 class _Conn:
     collector: cmc.ResponseCollector = field(default_factory=cmc.ResponseCollector)
     requested: Optional[str] = None
+    agent: Optional[str] = None
     request_had_user_input: Optional[bool] = None
     rows_by_id: Dict[str, LiveRow] = field(default_factory=dict)
 
@@ -145,6 +191,7 @@ class LiveAggregator:
             if obj.get("type") == "response.create":
                 if obj.get("model"):
                     conn.requested = str(obj["model"])
+                conn.agent = agent_of(obj)
                 conn.request_had_user_input = _has_user_input(obj)
             return []
         events: List[Event] = []
@@ -168,12 +215,14 @@ class LiveAggregator:
                 row.kind = "turn"
             if row.requested is None:  # the request frame may be decoded after the first server frame
                 row.requested = conn.requested or self.hints.get(msg.conn)
+            if row.agent is None:
+                row.agent = conn.agent
             events.append(("row", {"row": row, "new": new}))
         elif stream_error:
             code, message = conn.collector.stream_errors[-1]
             row = LiveRow(n=len(self.rows) + 1, conn=msg.conn, first_seen=msg.ts,
                           requested=conn.requested or self.hints.get(msg.conn), kind="error",
-                          error_code=code, error_message=message)
+                          error_code=code, error_message=message, agent=conn.agent)
             self.rows.append(row)
             events.append(("row", {"row": row, "new": True}))
         return events
@@ -199,7 +248,30 @@ class LiveAggregator:
         """REROUTED if any response named another model; OK if a turn completed as requested and
         nothing was rerouted; UNSUPPORTED / ERROR next; OK again if only warm-ups were seen and
         all of them were fine; NO_DATA when there is nothing yet."""
-        pairs = [(r.kind, r.verdict()) for r in self.rows]
+        return self._overall(self.rows)
+
+    def agents(self) -> List[AgentSummary]:
+        """One summary per agent, the main one first, then in the order they appeared. Empty while no
+        sub-agent has been seen: a summary of the main agent alone would only repeat the table."""
+        by_agent: Dict[Optional[str], List[LiveRow]] = {}
+        for r in self.rows:
+            by_agent.setdefault(r.agent, []).append(r)
+        if not any(a and a != MAIN_AGENT for a in by_agent):
+            return []
+        out = []
+        for agent, rows in sorted(by_agent.items(), key=lambda kv: kv[0] != MAIN_AGENT):  # stable sort
+            out.append(AgentSummary(
+                agent=agent,
+                requested=list(dict.fromkeys(r.requested for r in rows if r.requested)),
+                served=list(dict.fromkeys(r.served for r in rows if r.served)),
+                others=sorted({m for r in rows for m in r.other_models()}),
+                responses=len(rows), rerouted=sum(r.verdict() == "REROUTED" for r in rows),
+                overall=self._overall(rows)))
+        return out
+
+    @staticmethod
+    def _overall(rows: List[LiveRow]) -> str:
+        pairs = [(r.kind, r.verdict()) for r in rows]
         verdicts = [v for _k, v in pairs]
         if "REROUTED" in verdicts:
             return "REROUTED"
@@ -222,13 +294,17 @@ class LiveAggregator:
                      "  ".join(f"{k}={v}" for k, v in sorted(self.counts().items())))
         for p in self.pairs():
             lines.append(f"REROUTED: {p}")
+        for a in self.agents():
+            lines.append(f"agent {agent_label(a.agent)}: {', '.join(a.requested) or '?'} -> {', '.join(a.served) or '-'}  "
+                         f"responses={a.responses} rerouted={a.rerouted}  {a.overall}")
         lines.append("")
+        wa = max([5] + [len(agent_label(r.agent)) for r in self.rows])
         wr = max([22] + [len(r.requested or "?") for r in self.rows])
         ws = max([22] + [len(r.served or "-") for r in self.rows])
-        lines.append(f"{'#':>3}  {'time':8}  {'requested':{wr}}  {'kind':7}  {'served by':{ws}}  {'status':11}  {'verdict':11}  response id")
+        lines.append(f"{'#':>3}  {'time':8}  {'agent':{wa}}  {'requested':{wr}}  {'kind':7}  {'served by':{ws}}  {'status':11}  {'verdict':11}  response id")
         for r in self.rows:
             t = time.strftime("%H:%M:%S", time.localtime(r.first_seen))
-            lines.append(f"{r.n:>3}  {t:8}  {(r.requested or '?'):{wr}}  {r.kind:7}  {(r.served or '-'):{ws}}  "
+            lines.append(f"{r.n:>3}  {t:8}  {agent_label(r.agent):{wa}}  {(r.requested or '?'):{wr}}  {r.kind:7}  {(r.served or '-'):{ws}}  "
                          f"{(r.status or r.error_code or '-'):11}  {r.verdict():11}  {r.response_id}")
         return "\n".join(lines)
 
@@ -381,6 +457,12 @@ class LiveMonitor:
 
 
 # ------------------------------------------------------------------ command line
+def _cli_line(r: LiveRow) -> str:
+    t = time.strftime("%H:%M:%S", time.localtime(r.first_seen))
+    return (f"{t}  #{r.n:<3} {agent_label(r.agent):12} {r.requested or '?':22} {r.kind:7} -> {r.served or '-':22} "
+            f"{r.status or r.error_code or '-':11} {r.verdict()}")
+
+
 def run_live_cli(codex_path: Optional[str], workdir: Optional[str], codex_args: List[str]) -> int:
     """`codex-routing-detector --live`: print one line per response until Codex exits or Ctrl-C.
     Exit code 2 if any response was served by another model, 0 otherwise, 1 on setup errors."""
@@ -412,9 +494,7 @@ def run_live_cli(codex_path: Optional[str], workdir: Optional[str], codex_args: 
                         if printed.get(r.n) == state:
                             continue  # another frame of the same response, nothing new to show
                         printed[r.n] = state
-                        t = time.strftime("%H:%M:%S", time.localtime(r.first_seen))
-                        print(f"{t}  #{r.n:<3} {r.requested or '?':22} {r.kind:7} -> {r.served or '-':22} "
-                              f"{r.status or r.error_code or '-':11} {r.verdict()}", flush=True)
+                        print(_cli_line(r), flush=True)
             elif ev[0] == "ws_open":
                 agg.note_hint(ev[1]["conn"], ev[1].get("routing_hint", ""))
             elif ev[0] == "notice":
@@ -428,10 +508,7 @@ def run_live_cli(codex_path: Optional[str], workdir: Optional[str], codex_args: 
                     if late[0] == "message":
                         for name, info in agg.feed(late[1]):
                             if name == "row":
-                                r = info["row"]
-                                t = time.strftime("%H:%M:%S", time.localtime(r.first_seen))
-                                print(f"{t}  #{r.n:<3} {r.requested or '?':22} {r.kind:7} -> {r.served or '-':22} "
-                                      f"{r.status or r.error_code or '-':11} {r.verdict()}", flush=True)
+                                print(_cli_line(info["row"]), flush=True)
                 print(f"codex exited with code {ev[1]}", file=sys.stderr)
                 break
     except KeyboardInterrupt:

@@ -64,7 +64,8 @@ You just need Codex (CLI or Desktop) signed in with ChatGPT. The live monitor ne
 3. Read the card: the model you **called** sits next to the model that **answered**. 🎉
 
 Want to keep watching while you work? Open **Live monitor** and press **Start monitoring**. A
-Codex window opens, and every reply shows up as a new line.
+Codex window opens, and every reply shows up as a new line. If Codex spawns sub-agents, the
+**Agent** column names them and a summary shows the models each one got.
 
 ![Live monitor tab during a session](docs/screenshot-live.png)
 
@@ -96,7 +97,7 @@ so just don't run checks in a tight loop.
 <summary><b>What does a check cost?</b></summary>
 
 One or two small requests (one turn, plus a warm-up on Codex versions before 0.179), each about
-12–16k input tokens of system prompt and a few output tokens. It counts like any other Codex turn. The live monitor adds
+12–19k input tokens of system prompt and a few output tokens. It counts like any other Codex turn. The live monitor adds
 nothing.
 </details>
 
@@ -104,8 +105,8 @@ nothing.
 <summary><b>What does it keep, and does it go online?</b></summary>
 
 A check keeps the raw server messages in a private temp folder (**Log folder** opens it); your
-requests, auth headers and cookies are never saved. The live monitor keeps only model names, ids,
-statuses and times in memory. At startup the app asks `api.github.com` once whether a new release
+requests, auth headers and cookies are never saved. The live monitor keeps only model names, agent
+names, ids, statuses and times in memory. At startup the app asks `api.github.com` once whether a new release
 exists, and the exe updates itself after checking the file's SHA-256 (`--no-update-check` turns
 that off). Fonts and pictures are built in.
 </details>

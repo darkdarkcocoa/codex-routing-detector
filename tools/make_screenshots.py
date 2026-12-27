@@ -68,7 +68,7 @@ def main() -> None:
                 wait(lambda: app.monitor is not None and app.monitor.proc is not None)
                 app.monitor.proc.pid = 21884  # the stand-in Codex process has none; a real session shows its pid
                 webui.feed_fake_live(app)
-                wait(lambda: len(app.build_vm()["live"]["rows"]) == 3)
+                wait(lambda: len(app.build_vm()["live"]["rows"]) == 4)
                 data["vm"] = app.build_vm()
                 shot(work, data, f"screenshot{suffix}.png")
                 shot(work, data, f"screenshot-live{suffix}.png", "selectTab('live');")
