@@ -50,7 +50,10 @@ The verdict card shows the inspector's mood: a happy smile with a hand on her he
 a sharp point with her magnifying glass blazing red for a reroute, a puzzled frown with the glass
 fogged up when something needs a look, and the animated idle loop while idle or checking (the still
 picture when Windows asks for reduced motion). The first time the live tab is opened the
-lookout leaps in, the two talk, and she takes the inspector's place there (`liveHello`, `takeOver`); from then on
+lookout leaps in, the two talk, clap hands and swap places (`liveHello`, `takeOver`). This is a see-through VP9 film,
+`art/source/guard_change.webm`, laid over the card; it begins and ends on the very pictures it replaces, and the
+speech bubbles are the page's own, so they follow the language, and so are the sparks when the hands meet: a new film needs the times in `liveHello` checked. Web engines other than Chromium's would play it on black, so
+they skip it. From then on
 she shows the session's mood and says a line about it (`buddy` in the live view model). Monitoring or a tab
 change ends the scene at once, and with reduced motion she simply stands there. The pictures were drawn with NovelAI Diffusion V5 on
 a plain white background; `art/prompts/` holds the prompts. `tools/cut_white.py` cuts them out into

@@ -12,7 +12,9 @@ detective.
 | `source/mood_ok.png`, `mood_rerouted.png`, `mood_idle.png`, `mood_error.png` | the four moods: a happy smile with a hand on her heart, a sharp point with the glass blazing red, dozing with the glass hugged to her chest, a puzzled frown with the glass fogged up |
 | `source/mascot_anim.webp` | the idle loop (240 px, 12 frames a second, 72 frames); the READMEs show this file |
 | `source/lookout_idle.png`, `lookout_run.png`, `lookout_ok.png`, `lookout_bad.png`, `lookout_warn.png` | the live monitor's lookout: volunteering, watching through her binoculars, saluting, shouting with the lenses blazing red, puzzled |
+| `source/guard_change.webm` | the see-through film in which the lookout takes over from the inspector (1340 px, 24 frames a second, 5.9 seconds) |
 | `prompts/lookout.json` | the same for the lookout |
+| `prompts/guard_change.json` | the prompt and settings of the film |
 | `prompts/mint_inspector.json` | the prompts, seeds and settings the pictures were made from |
 
 The lookout joined on 27 December 2026: a sailor with a sky-blue ponytail and brass binoculars who takes
@@ -66,7 +68,17 @@ The tools need Pillow and numpy; `tools/cut_white.py` also needs rembg and scipy
 
    The positions of the glass and the eyes are fractions of the main picture, set at the top of the
    script; a new main picture needs them checked.
-5. **Into the program**: `python tools/make_assets.py` embeds them in `codex_routing_assets.py`, writes
+5. **Change of guard**: MiniMax H3 drew the film between two given frames, in ComfyUI on our own computer: the
+   inspector alone in her place on the live monitor's card, and the lookout alone in the same place. The film
+   therefore starts and ends exactly on the pictures the window shows before and after it. The wall behind them is
+   light gray, since the model kept changing a strong key colour. `tools/cut_clip.py` takes the wall out (it also
+   needs ffmpeg). The film is joined from two takes (see the prompt file);
+   they are not kept in the repository:
+
+   ```
+   python tools/cut_clip.py guard_change_raw.mp4 art/source/guard_change.webm
+   ```
+6. **Into the program**: `python tools/make_assets.py` embeds them in `codex_routing_assets.py`, writes
    `docs/icon.ico` and the copies in `docs/`. Then
    `python tools/make_screenshots.py` and `python tools/make_social_preview.py` redraw the README
    screenshots and the social preview card.

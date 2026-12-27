@@ -1,0 +1,24 @@
+{
+  "about": "The change of guard on the live tab. The first and last frame are the inspector's and the lookout's pictures, each in its place on the card, in front of #d4d4d8.",
+  "model": "MiniMax H3 fl2va (first and last frame to video), run locally in ComfyUI 0.34.0",
+  "files": {
+    "diffusion_model": "minimax_h3_fl2va_pruned_int8_convrot",
+    "text_encoder": "qwen3vl_32b_minimax_h3_nvfp4_awq",
+    "vae": "minimax_h3_video_vae_fp16",
+    "lora": "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16 (1.0)"
+  },
+  "settings": {
+    "width": 1920,
+    "height": 544,
+    "frames": 141,
+    "fps": 24,
+    "steps": "8 and 12",
+    "sampler": "euler",
+    "scheduler": "simple",
+    "shift_video": 12.0,
+    "shift_audio": 3.0,
+    "seed": 21
+  },
+  "takes": "Two takes with the same seed: the inspector comes from the one with 8 steps (her beret stays a beret), the lookout from the one with 12 (sharper while she runs). They are joined at the empty wall between the two, frame by frame. Touched up afterwards: a longer hem for the lookout while she leaps in, and her raised hand in the colour of her face.",
+  "prompt": "2D anime animation, high-end Japanese TV anime character animation with clean line art, held key poses, snappy timing, anticipation, squash and stretch, overlapping hair and cloth motion. Static locked camera. The background is one plain, flat, evenly lit BGNAME wall that stays exactly the same color for the whole video, with no shadows, no floor, no scenery, no glow, no outlines around the characters and no effects. Both girls are always seen from the waist up, their lower bodies are below the bottom edge of the picture. Adult woman one, the inspector: mint green hair with low pigtails, a soft round beige French beret that has no brim and no visor and keeps exactly the same shape all the time, beige trench coat, mint knitted scarf, holding a magnifying glass with clear glass. Adult woman two, the sailor: light blue curly high ponytail, small white sailor cap, navy sailor uniform with white collar and yellow scarf, brass binoculars that hang on a strap around her neck from the very first moment. Their faces, hands and clothes stay crisp and correctly drawn in every frame. Timeline:\n[0s-0.8s] The inspector stands on the left. The sailor leaps in from beyond the right edge, waving one arm high, ponytail and binoculars bouncing. The inspector looks to the right, surprised.\n[0.8s-2s] On the right side the sailor talks eagerly with her mouth opening and closing, points at herself with her thumb and bounces up and down on her toes. The inspector blinks and then breaks into a smile.\n[2s-3.2s] The inspector answers, her mouth moving, nods twice and gives an inviting wave. The sailor pumps her fist with sparkling eyes and a wide open laughing mouth.\n[3.2s-4s] The sailor crouches a little and dashes to the left with her hair streaming. The inspector steps toward her. They meet and clap a powerful high five above their heads, both laughing out loud with wide open mouths, hair and clothes jolting from the impact.\n[4s-4.8s] The inspector walks out past the left edge, looking back and waving goodbye. The sailor hops into her place on the left.\n[4.8s-5.9s] The sailor grabs the binoculars that hang from her neck, raises them, snaps her other hand to her brow in a lookout salute and holds the pose with a happy open smile. Only she remains."
+}

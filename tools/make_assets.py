@@ -5,7 +5,8 @@ Usage: python tools/make_assets.py [SOURCE_DIR]   (default: art/source)
 SOURCE_DIR holds mascot.png, mood_ok.png, mood_rerouted.png, mood_idle.png, mood_error.png (any size,
 transparent background), optionally icon.png (a closer crop for the window icon; mascot.png otherwise),
 lookout_*.png (the live monitor's lookout: idle, run, ok, bad, warn),
-mascot_anim.webp (the animated mascot, embedded as it is; the READMEs show this very file) and the
+mascot_anim.webp (the animated mascot, embedded as it is; the READMEs show this very file),
+guard_change.webm (the see-through film in which the lookout takes over, also embedded as it is) and the
 sticker_*.png decorations. A picture whose source is missing keeps its current data, so the stickers need
 no source to rebuild the rest. It also writes the copies the READMEs show (docs/mood-*.png,
 docs/mascot.png), so they never fall behind. Needs Pillow at build time only; the app itself does not.
@@ -29,7 +30,7 @@ SIZES = {"mascot": ((72, "png"), (96, "png"), (256, "png")),
          **{f"lookout_{m}": ((320, "webp"),) for m in ("idle", "run", "ok", "bad", "warn")},
          "sticker_flower": ((26, "png"), (44, "png")), "sticker_leaf": ((26, "png"), (44, "png")),
          "sticker_sparkle": ((26, "png"), (44, "png")), "sticker_heart": ((26, "png"), (44, "png"))}
-ANIMATIONS = ("mascot_anim",)
+ANIMATIONS = {"mascot_anim": "webp", "guard_change": "webm"}  # embedded as they are
 # copies outside the program: path -> embedded picture
 COPIES = {"docs/mascot.png": "mascot_256",
           **{f"docs/mood-{m}.png": f"mood_{m}_56" for m in ("ok", "rerouted", "error")}}
@@ -96,8 +97,8 @@ def main(src: str) -> int:
         for size, fmt in sizes:
             small = base.resize((size, size), Image.LANCZOS)
             images[f"{name}_{size}"] = base64.b64encode(encode(small, fmt)).decode("ascii")
-    for name in ANIMATIONS:
-        path = src_dir / f"{name}.webp"
+    for name, suffix in ANIMATIONS.items():
+        path = src_dir / f"{name}.{suffix}"
         if path.exists():
             images[name] = base64.b64encode(path.read_bytes()).decode("ascii")
         elif name in old:

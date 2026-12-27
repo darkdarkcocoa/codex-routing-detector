@@ -232,8 +232,9 @@ def _is_pending(row: "live.LiveRow") -> bool:
 # ------------------------------------------------------------------ the page
 def _data_uri(name: str) -> str:
     data = assets.IMAGES.get(name, "")
-    kind = "webp" if data.startswith("UklGR") else "png"  # base64 of "RIFF", the start of every WebP file
-    return f"data:image/{kind};base64," + data
+    # base64 of "RIFF" and of the EBML mark, the start of every WebP and every WebM file
+    kind = "image/webp" if data.startswith("UklGR") else "video/webm" if data.startswith("GkXf") else "image/png"
+    return f"data:{kind};base64," + data
 
 
 PAGE = r"""<!DOCTYPE html>
@@ -347,7 +348,7 @@ body.opening .page > :nth-child(4) { animation-delay: .2s; }
 .hero .circle { position: absolute; width: 250px; height: 250px; left: 30px; top: 50%; margin-top: -135px; color: var(--tone, var(--accent));
   opacity: .45; animation: spin 50s linear infinite; }
 .hero .circle .inner { transform-origin: 100px 100px; animation: spinBack 24s linear infinite; }
-.hero .mascot, .buddy img { position: relative; display: block; width: 300px; height: 300px; object-fit: contain; object-position: 50% 100%;
+.hero .mascot { position: relative; display: block; width: 300px; height: 300px; object-fit: contain; object-position: 50% 100%;
   margin-bottom: -4px; filter: drop-shadow(0 12px 22px rgba(0, 0, 0, .5)); animation: breathe 5s ease-in-out infinite;
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%);
   mask-image: linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%); }
@@ -356,14 +357,13 @@ body.opening .page > :nth-child(4) { animation-delay: .2s; }
   box-shadow: 0 0 0 4px rgba(255, 88, 114, .25), 0 8px 24px rgba(255, 88, 114, .55); }
 .hero[data-tone="bad"] .exclaim { animation: pop .45s cubic-bezier(.2, .9, .3, 1.4) .1s both; }
 .hero .right { display: flex; flex-direction: column; justify-content: center; gap: 12px; min-width: 0; padding: 28px 0; }
-/* the live tab changes the guard: the lookout leaps in on the right, the two talk, and she takes the inspector's
-   place. #buddy sits exactly on that place and starts 807px to the right of it; the page has a fixed width. */
+/* The live tab changes the guard: a short see-through film (art/source/guard_change.webm) in which the lookout
+   leaps in, the two talk, clap hands and swap. It covers the whole card, starts on the inspector's picture and
+   ends on the lookout's, each exactly in its place. */
 #l-hero .right { padding: 54px 0 24px; }  /* the strip above the words belongs to the speech bubbles */
 #l-hero .brief { max-width: 505px; }
-.buddy { position: absolute; left: 5px; bottom: 0; z-index: 3; pointer-events: none; transform: translateX(807px); transform-origin: 60% 100%; }
-.buddy.pop { animation: buddyIn .75s cubic-bezier(.3, .8, .4, 1) both; }
-.buddy.dash { animation: buddyDash .85s ease-in-out both; }
-.hero .left.leave .mascot { animation: guardLeaves .6s ease-in both; }
+.guard { position: absolute; left: -1px; bottom: -1px; z-index: 3; width: 1116px; pointer-events: none; filter: drop-shadow(0 12px 22px rgba(0, 0, 0, .5)); }
+.hero .left.away .mascot { visibility: hidden; }
 .hero .left.hop .mascot { animation: buddyHop .45s ease-out both; }
 .say { position: absolute; top: 12px; z-index: 4; padding: 8px 15px; background: #ffffff; color: #1d2450; font-size: 15px; font-weight: 800;
   white-space: nowrap; box-shadow: 0 8px 26px rgba(0, 0, 0, .45); pointer-events: none; opacity: 0; transform: scale(.5);
@@ -372,12 +372,6 @@ body.opening .page > :nth-child(4) { animation-delay: .2s; }
 #l-say { left: 296px; border-radius: 17px 17px 17px 4px; transform-origin: 0 100%; }
 #buddy-say { right: 216px; border-radius: 17px 17px 4px 17px; transform-origin: 100% 100%; }
 /* she is drawn down to the waist, so no jump may lift her lower end above the edge of the card */
-@keyframes buddyIn { 0% { transform: translate(877px, 105%) rotate(16deg); } 55% { transform: translate(801px, 2%) rotate(-7deg); }
-  75% { transform: translate(809px, 6%) rotate(3deg); } 100% { transform: translateX(807px); } }
-@keyframes buddyDash { 0% { transform: translateX(807px); } 14% { transform: translate(817px, 14%) rotate(3deg); }
-  42% { transform: translate(470px, 3%) rotate(-8deg); } 62% { transform: translate(220px, 16%) rotate(-2deg); }
-  82% { transform: translate(40px, 2%) rotate(-5deg); } 100% { transform: none; } }
-@keyframes guardLeaves { 25% { transform: translateX(14px) rotate(2deg); } 100% { transform: translateX(-125%) rotate(-9deg); } }
 @keyframes buddyHop { 35% { transform: translateY(16px) rotate(-2deg); } 70% { transform: translateY(-3px); } 100% { transform: none; } }
 .hero .statusrow { display: flex; align-items: center; gap: 10px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px;
@@ -423,8 +417,9 @@ body.opening .page > :nth-child(4) { animation-delay: .2s; }
 .folderline { font-size: 12.5px; color: var(--muted); }
 .folderline .path { font-family: var(--mono); color: var(--body); cursor: pointer; }
 .folderline .path:hover { color: #ffffff; }
-#confetti { position: absolute; left: 150px; top: 150px; width: 1px; height: 1px; pointer-events: none; z-index: 3; }
-#confetti div { position: absolute; width: 8px; height: 8px; border-radius: 2px; }
+#confetti, #clap { position: absolute; left: 150px; top: 150px; width: 1px; height: 1px; pointer-events: none; z-index: 3; }
+#clap { left: 522px; top: 8px; z-index: 4; }  /* where the hands meet in the film */
+#confetti div, #clap div { position: absolute; width: 8px; height: 8px; border-radius: 2px; }
 
 /* Windows' "Animation effects" off: the page holds still too (the inspector swaps to her still picture) */
 @media (prefers-reduced-motion: reduce) {
@@ -782,7 +777,8 @@ body.opening .page > :nth-child(4) { animation-delay: .2s; }
           <span class="folderline"><span id="l-folderlabel"></span> <span class="path" id="l-folder" title=""></span></span>
         </div>
       </div>
-      <div class="buddy hidden" id="buddy"><img id="buddy-pic" alt=""></div>
+      <video class="guard hidden" id="guard" src="__GUARD__" muted playsinline preload="auto"></video>
+      <div id="clap"></div>
       <div class="say" id="l-say"></div><div class="say" id="buddy-say"></div>
     </div>
 
@@ -903,21 +899,33 @@ function takeOver() {
   sceneTimers.forEach(clearTimeout); sceneTimers = [];
   crd.onDuty = true;
   hush();
+  $("guard").pause();
   const pic = $("l-hero").querySelector(".mascot");
   pic.src = livePicture();
-  const settled = () => { $("buddy").className = "buddy hidden"; $("l-hero").querySelector(".left").classList.remove("leave"); };
+  const settled = () => { $("l-hero").querySelector(".left").classList.remove("away"); $("guard").classList.add("hidden"); };
   /* not before her picture is ready, or the inspector would flash up; but never wait long for it */
   Promise.race([pic.decode(), new Promise((r) => setTimeout(r, 300))]).then(settled, settled);
 }
 function liveHello() {
   if (crd.onDuty) return;
-  if (REDUCE_MOTION.matches) { takeOver(); say("l-say", t().buddyHi); return; }
+  /* other web engines play the film without its transparency, on black */
+  if (REDUCE_MOTION.matches || !/Chrome\//.test(navigator.userAgent)) { takeOver(); say("l-say", t().buddyHi); return; }
   const at = (ms, f) => sceneTimers.push(setTimeout(f, ms));
-  $("buddy").className = "buddy pop";
-  at(450, () => say("buddy-say", t().buddyHi));
-  at(2000, () => say("l-say", t().buddyYes));
-  at(3700, () => { hush(); $("l-hero").querySelector(".left").classList.add("leave"); $("buddy").className = "buddy dash"; });
-  at(4560, () => { takeOver(); say("l-say", t().buddyDuty); });
+  const film = $("guard");
+  at(1500, takeOver);  /* in case the film cannot start */
+  film.currentTime = 0;
+  film.play().then(() => {
+    if (crd.onDuty) return;
+    sceneTimers.forEach(clearTimeout); sceneTimers = [];
+    film.classList.remove("hidden");
+    $("l-hero").querySelector(".left").classList.add("away");
+    at(600, () => say("buddy-say", t().buddyHi));
+    at(2000, () => say("l-say", t().buddyYes));
+    at(3700, hush);  /* they run up to each other... */
+    at(3960, () => sparks("clap", 18, 60, 34));  /* ...and clap hands */
+    at(5300, () => say("l-say", t().buddyDuty));  /* she strikes her pose */
+    at(5900, () => { takeOver(); say("l-say", t().buddyDuty); });
+  }, takeOver);
 }
 
 /* while idle or checking she moves, unless motion is turned down (followed live, not just at start) */
@@ -986,14 +994,15 @@ function setCount(id, text) { $(id).textContent = text; $(id).classList.toggle("
 
 function bopHero(el) { el.classList.remove("bop"); void el.offsetWidth; el.classList.add("bop"); }  /* no style: the verdict types itself out instead */
 
-function popConfetti() {
+function popConfetti() { sparks("confetti", 18, 80, 34); }
+function sparks(id, count, near, step) {
   if (REDUCE_MOTION.matches) return;
-  const holder = $("confetti");
+  const holder = $(id);
   holder.innerHTML = "";
   const colors = ["#3ee6a0", "#b9b0ff", "#ffffff", "#8fdcff"];
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < count; i++) {
     const d = document.createElement("div");
-    const a = (i / 18) * Math.PI * 2, r = 80 + (i % 3) * 34;
+    const a = (i / count) * Math.PI * 2, r = near + (i % 3) * step;
     d.style.background = colors[i % 4];
     d.style.boxShadow = "0 0 10px " + colors[i % 4];
     d.style.setProperty("--dx", Math.round(Math.cos(a) * r) + "px");
@@ -1001,7 +1010,7 @@ function popConfetti() {
     d.style.animation = "burst " + (0.9 + (i % 4) * 0.18) + "s cubic-bezier(.1,.8,.3,1) " + (i * 0.02) + "s both";
     holder.appendChild(d);
   }
-  setTimeout(() => { if ($("confetti")) $("confetti").innerHTML = ""; }, 2400);
+  setTimeout(() => { holder.innerHTML = ""; }, 2400);
 }
 
 function renderStatics() {
@@ -1476,7 +1485,6 @@ window.addEventListener("pywebviewready", () => {
     /* the verdict card shows her mood (setMotion fills in idle and running) */
     window.MASCOT_ANIM_SRC = data.hero.anim;
     window.BUDDY_SRC = data.buddy;
-    $("buddy-pic").src = data.buddy.idle;
     window.HERO_SRC = { ok: data.hero.ok, bad: data.hero.bad, warn: data.hero.warn };
     crd.guidePending = data.showGuide && !crd.guideSuppressed;
     fillSelects(data.models, data.efforts);
@@ -1508,6 +1516,7 @@ def _korean_faces() -> str:
 def build_page() -> str:
     return (PAGE
             .replace("__MASCOT__", _data_uri("mascot_256"))
+            .replace("__GUARD__", _data_uri("guard_change"))
             .replace("__AVATAR__", _data_uri("icon_112"))
             .replace("__MOOD_IDLE__", _data_uri("mood_idle_56"))
             .replace("__FONT_MONO__", "data:font/woff2;base64," + fonts.FONTS["jetbrains_mono"])

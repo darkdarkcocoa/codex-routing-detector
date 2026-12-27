@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 
@@ -380,10 +381,12 @@ class FakeWindow:
 
     def __init__(self, delay: float = 0.0):
         self.calls = []
+        self.threads = {}  # script -> the thread that ran it
         self.destroyed = False
         self.delay = delay
 
     def evaluate_js(self, script):
+        self.threads[script] = threading.get_ident()
         if self.delay:
             time.sleep(self.delay)
         self.calls.append(script)
@@ -568,8 +571,9 @@ class Regressions(WebUiBase):
         keep_open = self.app.on_closing()
         self.assertLess(time.time() - t0, 0.5)
         self.assertFalse(keep_open)
-        self.assertFalse(any("showStopConfirm" in s for s in win.calls[:1]))  # not called inline
         self.wait_calls(win, lambda c: any("showStopConfirm" in s for s in c))
+        asked_on = [thread for script, thread in win.threads.items() if "showStopConfirm" in script]
+        self.assertNotIn(threading.get_ident(), asked_on)  # not called inline
         self.app.confirm_close()
         self.assertIsNone(self.app.monitor)
         self.assertTrue(win.destroyed)
@@ -880,7 +884,7 @@ class MascotPictures(WebUiBase):
 
     def guard_scene(self, script, *flags):
         """Run `script` in the real page; each look() notes who has the main place (inspector or the lookout's
-        mood), whether the lookout is on the right, and both bubbles."""
+        mood), whether the film is on, and both bubbles."""
         data = self.app.init()
         self.assertEqual(sorted(data["buddy"]), ["bad", "idle", "ok", "run", "warn"])
         self.assertEqual(len(set(data["buddy"].values())), 5)  # five different pictures
@@ -889,13 +893,13 @@ class MascotPictures(WebUiBase):
                  "const line = (id) => el(id).classList.contains('on') ? el(id).textContent : '';"
                  "const look = () => { const src = document.querySelector('#l-hero .mascot').src;"
                  "got.push([Object.keys(BUDDY_SRC).find((k) => BUDDY_SRC[k] === src) || 'inspector',"
-                 "el('buddy').className.replace('buddy ', ''), line('l-say'), line('buddy-say')].join('|')); };"
+                 "el('guard').classList.contains('hidden') ? 'still' : 'film', line('l-say'), line('buddy-say')].join('|')); };"
                  "const BAD = " + json.dumps(bad) + ";"
                  "(async () => { " + script + " document.title = 'SCENE:' + got.join(';'); })();")
         with tempfile.TemporaryDirectory() as tmp:
             page = pathlib.Path(tmp) / "page.html"
             page.write_text(webui.preview_page(dict(data, showGuide=False), after), encoding="utf-8")
-            out = subprocess.run([EDGE, *flags, "--headless=new", "--disable-gpu", "--virtual-time-budget=15000",
+            out = subprocess.run([EDGE, *flags, "--headless=new", "--disable-gpu", "--virtual-time-budget=30000",
                                   f"--user-data-dir={pathlib.Path(tmp) / 'edge'}", "--dump-dom", page.as_uri()],
                                  capture_output=True, timeout=90).stdout.decode("utf-8", "replace")
         found = re.search(r"<title>SCENE:(.*?)</title>", out)
@@ -906,29 +910,30 @@ class MascotPictures(WebUiBase):
     def test_lookout_takes_the_inspectors_place_on_the_live_tab(self):
         w = webui.UI["en"]
         self.assertEqual(self.guard_scene(
-            "look(); selectTab('live'); await wait(800); look(); await wait(1500); look(); await wait(1600); look();"
-            "await wait(1600); look(); render(BAD); await wait(400); look();"
-            "selectTab('check'); selectTab('live'); await wait(5000); look();"), [
-            "inspector|hidden||",
-            f"inspector|pop||{w['buddyHi']}",  # she volunteers...
-            f"inspector|pop|{w['buddyYes']}|{w['buddyHi']}",  # ...the inspector agrees...
-            "inspector|dash||",  # ...one leaves, the other comes over...
-            f"idle|hidden|{w['buddyDuty']}|",  # ...and has the place
-            f"bad|hidden|{w['buddyBad']}|",  # from now on she shows the session's mood
-            "bad|hidden||"])  # and the scene does not play again
+            "look(); selectTab('live'); await wait(1300); look(); await wait(1200); look(); await wait(1330); look();"
+            "got.push('sparks ' + el('clap').children.length); await wait(400); got.push('sparks ' + el('clap').children.length);"
+            "await wait(2600); look(); render(BAD); await wait(400); look();"
+            "selectTab('check'); selectTab('live'); await wait(7000); look();"), [
+            "inspector|still||",
+            f"inspector|film||{w['buddyHi']}",  # she volunteers...
+            f"inspector|film|{w['buddyYes']}|{w['buddyHi']}",  # ...the inspector agrees...
+            "inspector|film||", "sparks 0", "sparks 18",  # ...they clap hands and swap...
+            f"idle|still|{w['buddyDuty']}|",  # ...and has the place
+            f"bad|still|{w['buddyBad']}|",  # from now on she shows the session's mood
+            "bad|still||"])  # and the scene does not play again
 
     @unittest.skipUnless(os.path.exists(EDGE), "needs Microsoft Edge")
     def test_change_of_guard_never_stands_in_the_way(self):
         w = webui.UI["en"]
         self.assertEqual(self.guard_scene(
-            "selectTab('live'); await wait(800); render(BAD); await wait(400); look(); await wait(5000); look();"),
-            [f"bad|hidden|{w['buddyBad']}|", "bad|hidden||"])  # monitoring goes first
+            "selectTab('live'); await wait(1300); render(BAD); await wait(400); look(); await wait(5000); look();"),
+            [f"bad|still|{w['buddyBad']}|", "bad|still||"])  # monitoring goes first
         self.assertEqual(self.guard_scene(
-            "crd.guidePending = true; selectTab('live'); await wait(3000); look(); closeOverlay(); await wait(800); look();"
+            "crd.guidePending = true; selectTab('live'); await wait(3000); look(); closeOverlay(); await wait(1300); look();"
             "selectTab('check'); await wait(400); look();"),
-            ["inspector|hidden||", f"inspector|pop||{w['buddyHi']}", "idle|hidden||"])  # after the first-time guide
+            ["inspector|still||", f"inspector|film||{w['buddyHi']}", "idle|still||"])  # after the first-time guide
         self.assertEqual(self.guard_scene("selectTab('live'); await wait(400); look();", "--force-prefers-reduced-motion"),
-                         [f"idle|hidden|{w['buddyHi']}|"])  # no scene when motion is turned down
+                         [f"idle|still|{w['buddyHi']}|"])  # no scene when motion is turned down
 
     @unittest.skipUnless(os.path.exists(EDGE) and crp.have_crypto(), "needs Microsoft Edge and cryptography")
     def test_sub_agent_check_keeps_the_single_responses_folded(self):
