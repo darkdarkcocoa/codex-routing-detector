@@ -1221,8 +1221,7 @@ def self_update_script(pid: int, relaunch_args: List[str]) -> str:
     here would be garbled, and a `%` in a path would be taken for a variable."""
     def quoted(args: List[str]) -> str:
         return " ".join(f'"{a}"' for a in args)
-    # No pipelines here: in a console-less (DETACHED_PROCESS) cmd.exe, `tasklist | find` hangs
-    # forever. Windows refuses to overwrite a running exe, so retrying `move` until it succeeds
+    # No pipelines here: `tasklist | find` once hung forever in this helper. Windows refuses to overwrite a running exe, so retrying `move` until it succeeds
     # is both the wait-for-exit and the swap (about a minute at most).
     return "\r\n".join([
         "@echo off",
@@ -1266,7 +1265,9 @@ def launch_replacer(target: Path, new: Path, relaunch_args: List[str]) -> Path:
     script.write_bytes(self_update_script(os.getpid(), relaunch_args).encode("utf-8"))
     # /s with an extra pair of quotes: without it cmd.exe mangles a path that contains & or ( ).
     cmd = 'cmd.exe /d /s /c ""%CRD_UPDATE_SCRIPT%""'
-    base = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    # A hidden console, which `ping` then shares. Never DETACHED_PROCESS: without any console, every
+    # ping of the wait loop opens a terminal window of its own in front of the user.
+    base = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     breakaway = 0x01000000  # CREATE_BREAKAWAY_FROM_JOB: survive a job object that kills children with us
     env = {**clean_child_env(), **self_update_env(target, new, script)}
     last_error: Optional[Exception] = None

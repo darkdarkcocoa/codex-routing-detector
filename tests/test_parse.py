@@ -884,7 +884,7 @@ class UpdateCheck(unittest.TestCase):
         (d / "text.exe").write_bytes(b"#!" + b"\0" * 1_500_000)
         self.assertIn("not a Windows executable", cmc.verify_download(d / "text.exe"))
         script = cmc.self_update_script(4321, ["--updated-from", "1.0", "--lang", "ko"])
-        self.assertNotIn("|", script)  # pipelines hang in a console-less cmd.exe
+        self.assertNotIn("|", script)  # a pipeline once hung in this helper
         self.assertNotIn("tasklist", script)
         self.assertIn("if %N% geq 60 goto fail", script)
         self.assertIn('move /y "%CRD_UPDATE_NEW%" "%CRD_UPDATE_TARGET%"', script)
@@ -895,6 +895,31 @@ class UpdateCheck(unittest.TestCase):
         env = cmc.self_update_env(pathlib.Path("d/app.exe"), pathlib.Path("d/app.new.exe"), pathlib.Path("d/app.new.update.cmd"))
         self.assertTrue(env["CRD_UPDATE_LOG"].endswith("app.new.update.log"))
         self.assertEqual({k for k in env if f"%{k}%" not in script}, {"CRD_UPDATE_SCRIPT"})  # that one is on the command line
+
+    @unittest.skipUnless(os.name == "nt", "the update helper is a cmd script")
+    def test_update_helper_never_opens_a_terminal_window(self):
+        # regression: the helper was started detached, so every ping of its wait loop popped up a window
+        import subprocess, tempfile
+        flags = []
+
+        class Helper:
+            returncode = None
+
+            def __init__(self, cmd, creationflags=0, **kw):
+                flags.append(creationflags)
+
+            def poll(self):
+                return None
+
+        real, subprocess.Popen = subprocess.Popen, Helper
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                cmc.launch_replacer(pathlib.Path(d) / "app.exe", pathlib.Path(d) / "app.new.exe", [])
+        finally:
+            subprocess.Popen = real
+        self.assertEqual(len(flags), 1)
+        self.assertTrue(flags[0] & subprocess.CREATE_NO_WINDOW)
+        self.assertFalse(flags[0] & subprocess.DETACHED_PROCESS)  # it cancels CREATE_NO_WINDOW
 
     def _swap(self, folders, tries, unlock_after):
         """Run the real update helper in each folder at once. The old exe is held open like a running
