@@ -66,6 +66,8 @@ RECEIVED_RE = re.compile(r"tungstenite::protocol: Received message (\{.*)$")
 SENDING_RE = re.compile(r"tungstenite::protocol: Sending frame")
 TRACE_LINE_RE = re.compile(r"^\S+Z?\s+(TRACE|DEBUG|INFO|WARN|ERROR)\s")
 BANNER_MODEL_RE = re.compile(r"^model:\s*(\S+)\s*$", re.M)
+BANNER_VERSION_RE = re.compile(r"^OpenAI Codex v(\d+)\.(\d+)", re.M)
+NO_WARMUP_SINCE = (0, 179)  # from this Codex version on, `codex exec` sends the turn without a warm-up
 TOML_TABLE_HEADER_RE = re.compile(r"^\s*\[\[?[^\[\]\n]+\]\]?\s*(?:#.*)?$")
 
 # Redaction for anything written to disk or printed. Values stop at the next quote,
@@ -356,19 +358,45 @@ class ResponseCollector:
         return None, False
 
 
-def collect_responses(frames: List[dict]) -> Tuple[List[ResponseRecord], List[Tuple[Optional[str], Optional[str]]]]:
+def _final_message(frames: List[dict], response_id: str) -> Optional[str]:
+    """Text of the last message in the finished response `response_id`."""
+    for f in reversed(frames):
+        r = f.get("response")
+        if not isinstance(r, dict) or r.get("id") != response_id or f.get("type") != "response.completed":
+            continue
+        for item in reversed(r.get("output") or []):
+            if isinstance(item, dict) and item.get("type") == "message":
+                return "".join(str(c.get("text") or "") for c in item.get("content") or [] if isinstance(c, dict))
+        return None
+    return None
+
+
+def collect_responses(frames: List[dict], answer: Optional[str] = None, no_warmup: bool = False
+                      ) -> Tuple[List[ResponseRecord], List[Tuple[Optional[str], Optional[str]]]]:
+    """(responses, stream errors). `answer` is what a successful `codex exec` printed; `no_warmup`
+    says that this Codex version sends the turn without a warm-up request before it."""
     c = ResponseCollector()
     for f in frames:
         c.feed(f)
     records = c.records
     # Newer Codex CLI releases (e.g. 0.179+) skip the separate `generate: false` warm-up
     # request in `codex exec` and send the turn directly with `previous_response_id: null`.
-    # When no response carried `previous_response_id` (and no stream error occurred), a
-    # non-prewarm last response that actually produced output is the turn itself.
-    if records and not c.stream_errors and not any(r.kind == "turn" for r in records):
+    if records and not any(r.kind == "turn" for r in records):
         last = records[-1]
-        if last.response_id not in c._prewarm and last.response_id in c._has_output:
-            last.kind = "turn"
+        if last.response_id in c._prewarm:
+            pass
+        elif not c.stream_errors:
+            # The last response is the turn if it produced output. If it broke off before that, it
+            # can only be the turn when there is no warm-up. A response that completed without
+            # output stays a warm-up: it proves nothing about the turn.
+            if last.response_id in c._has_output or (no_warmup and last.status != "completed"):
+                last.kind = "turn"
+        elif last.status == "completed" and not last.after_error and answer and answer.strip():
+            # An error that belongs to no response came after this one. Either the turn was done and
+            # the error is unrelated, or this was a side request and the error is the turn failing.
+            # It was the turn only if its text is the answer Codex printed.
+            if (_final_message(frames, last.response_id) or "").split() == answer.split():
+                last.kind = "turn"
     return records, c.stream_errors
 
 
@@ -822,7 +850,9 @@ def run_probe(codex: List[str], probe: Probe, prompt: str, timeout: float, ephem
             probe.notes.append("nothing seen on the wire (see mitmdump.log; older Codex builds ignore "
                                "CODEX_CA_CERTIFICATE and fail the TLS handshake); using trace frames instead")
     probe.frames_received = len(frames)
-    probe.responses, probe.stream_errors = collect_responses(frames)
+    ver = BANNER_VERSION_RE.search(err_text)
+    no_warmup = ver is not None and (int(ver.group(1)), int(ver.group(2))) >= NO_WARMUP_SINCE
+    probe.responses, probe.stream_errors = collect_responses(frames, out_text if rc == 0 else None, no_warmup)
     probe.rate_limits = collect_rate_limits(frames)
     probe.metadata_headers = collect_metadata_headers(frames)
 
@@ -852,7 +882,7 @@ def run_probe(codex: List[str], probe: Probe, prompt: str, timeout: float, ephem
                                + (f": {last}" if last else "") + " (not signed in? run `codex login`)")
         elif probe.frames_sent == 0 and probe.frames_received == 0:
             probe.notes.append("no WebSocket traffic seen. Older Codex versions stream over HTTP instead of a "
-                               "WebSocket; try --wire, or upgrade Codex")
+                               "WebSocket, which neither this check nor wire mode can read; upgrade Codex")
         elif probe.frames_received == 0:
             probe.notes.append("WebSocket frames were sent but none received")
     elif rc not in (0, None) and not timed_out and probe.verdict() not in ("ERROR",):
@@ -1172,48 +1202,77 @@ def verify_download(path: Path, expected_size: Optional[int] = None, digest: Opt
     return None
 
 
-def self_update_script(target: Path, new: Path, pid: int, relaunch_args: List[str]) -> str:
-    """cmd script: wait for `pid` to exit, swap the exe, start the new one, delete itself."""
-    args = " ".join(f'"{a}"' for a in relaunch_args)
-    log = new.with_suffix(".update.log")  # a short trace of what the helper did, for support
+def fallback_args(relaunch_args: List[str]) -> List[str]:
+    """Arguments for reopening the old exe after a failed swap: the same ones without the "updated"
+    message, plus --no-auto-update, or it would download the release and close itself again."""
+    args = list(relaunch_args)
+    if "--updated-from" in args:
+        i = args.index("--updated-from")
+        del args[i:i + 2]
+    return ["--no-auto-update"] + args
+
+
+def self_update_script(pid: int, relaunch_args: List[str]) -> str:
+    """cmd script: wait for `pid` to exit, swap the exe, start the new one, delete itself. If the
+    swap never succeeds, start the old exe again so that the user is not left without the app.
+
+    The paths come from the environment (see self_update_env), never from the script text: cmd.exe
+    reads a script in the system's OEM code page, so a path such as C:/Users/<Korean name> written
+    here would be garbled, and a `%` in a path would be taken for a variable."""
+    def quoted(args: List[str]) -> str:
+        return " ".join(f'"{a}"' for a in args)
     # No pipelines here: in a console-less (DETACHED_PROCESS) cmd.exe, `tasklist | find` hangs
     # forever. Windows refuses to overwrite a running exe, so retrying `move` until it succeeds
     # is both the wait-for-exit and the swap (about a minute at most).
     return "\r\n".join([
         "@echo off",
-        f'echo helper started for pid {pid} > "{log}"',
+        f'echo helper started for pid {pid} > "%CRD_UPDATE_LOG%"',
         "set N=0",
         ":swap",
-        f'move /y "{new}" "{target}" >> "{log}" 2>&1',
+        'move /y "%CRD_UPDATE_NEW%" "%CRD_UPDATE_TARGET%" >> "%CRD_UPDATE_LOG%" 2>&1',
         "if not errorlevel 1 goto run",
         "set /a N+=1",
         "if %N% geq 60 goto fail",
         "ping -n 2 127.0.0.1 >nul",
         "goto swap",
         ":run",
-        f'echo starting new version >> "{log}"',
-        f'start "" "{target}" {args}'.rstrip(),
-        f'del "{log}"',
+        'echo starting new version >> "%CRD_UPDATE_LOG%"',
+        f'start "" "%CRD_UPDATE_TARGET%" {quoted(relaunch_args)}'.rstrip(),
+        'del "%CRD_UPDATE_LOG%"',
         "goto done",
         ":fail",
-        f'echo giving up: could not replace the exe >> "{log}"',
+        'echo giving up: could not replace the exe >> "%CRD_UPDATE_LOG%"',
+        'del "%CRD_UPDATE_NEW%"',
+        f'start "" "%CRD_UPDATE_TARGET%" {quoted(fallback_args(relaunch_args))}',
         ":done",
         'del "%~f0"',
         "",
     ])
 
 
+def self_update_env(target: Path, new: Path, script: Path) -> Dict[str, str]:
+    """The paths self_update_script() and its command line refer to."""
+    return {
+        "CRD_UPDATE_TARGET": str(target),
+        "CRD_UPDATE_NEW": str(new),
+        "CRD_UPDATE_LOG": str(new.with_suffix(".update.log")),  # a short trace of what the helper did, for support
+        "CRD_UPDATE_SCRIPT": str(script),
+    }
+
+
 def launch_replacer(target: Path, new: Path, relaunch_args: List[str]) -> Path:
     """Write the swap script next to the temp exe and start it detached; the caller must exit."""
     script = new.with_suffix(".update.cmd")
-    script.write_text(self_update_script(target, new, os.getpid(), relaunch_args), encoding="utf-8")
+    script.write_bytes(self_update_script(os.getpid(), relaunch_args).encode("utf-8"))
+    # /s with an extra pair of quotes: without it cmd.exe mangles a path that contains & or ( ).
+    cmd = 'cmd.exe /d /s /c ""%CRD_UPDATE_SCRIPT%""'
     base = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
     breakaway = 0x01000000  # CREATE_BREAKAWAY_FROM_JOB: survive a job object that kills children with us
-    env = clean_child_env()
+    env = {**clean_child_env(), **self_update_env(target, new, script)}
     last_error: Optional[Exception] = None
     for flags in (base | breakaway, base):
         try:
-            p = subprocess.Popen(["cmd.exe", "/c", str(script)], creationflags=flags, close_fds=True, env=env,
+            p = subprocess.Popen(cmd, creationflags=flags, close_fds=True, env=env,
                                  stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except OSError as e:  # breakaway refused by the job: retry without it
             last_error = e

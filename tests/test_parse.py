@@ -742,6 +742,55 @@ class RunProbeNotes(unittest.TestCase):
         self.assertEqual(p.verdict(), "ERROR")
         self.assertTrue(any("warm-up request failed; no turn was started" in n for n in p.notes), p.notes)
 
+    # Codex 0.179+ sends the turn as its first and only request
+    BANNER_179 = "OpenAI Codex v0.179.0"
+
+    def _single(self, status, **kw):
+        kind = {"in_progress": "created"}.get(status, status)
+        return self._frame({"type": f"response.{kind}", "response": {"id": "resp_only", "model": "gpt-6-astra", "status": status,
+                                                                     "previous_response_id": None, **kw}})
+
+    ANSWER = {"output": [{"type": "message", "content": [{"type": "output_text", "text": "pong"}]}],
+              "usage": {"input_tokens": 18394, "output_tokens": 5}}
+    STRAY_ERROR = {"type": "error", "error": {"code": "websocket_connection_limit_reached", "message": "later"}}
+
+    def test_failed_single_turn_is_not_called_a_warmup(self):
+        failed = self._single("failed", error={"code": "server_error", "message": "x"})
+        p = self._run([self.BANNER_179, failed], rc=1)
+        self.assertEqual((p.verdict(), [r.kind for r in p.responses]), ("ERROR", ["turn"]))
+        self.assertFalse(any("warm-up" in n for n in p.notes), p.notes)
+        old = self._run(["OpenAI Codex v0.178.2", failed], rc=1)  # there the first request is the warm-up
+        self.assertEqual((old.verdict(), [r.kind for r in old.responses]), ("ERROR", ["warmup"]))
+        self.assertTrue(any("warm-up request failed" in n for n in old.notes), old.notes)
+
+    def test_unfinished_single_turn_is_not_called_a_warmup(self):
+        p = self._run([self.BANNER_179, self._single("in_progress")], timed_out=True)
+        self.assertEqual((p.verdict(), [r.kind for r in p.responses]), ("UNKNOWN", ["turn"]))
+        self.assertFalse(any("warm-up" in n for n in p.notes), p.notes)
+        self.assertTrue(any("never completed" in n for n in p.notes), p.notes)
+
+    def test_completed_response_without_output_is_never_ok(self):
+        p = self._run([self.BANNER_179, self._single("completed")])
+        self.assertEqual(p.verdict(), "UNKNOWN")
+
+    def test_stray_error_after_the_answer_does_not_undo_it(self):
+        p = self._run([self.BANNER_179, self._single("completed", **self.ANSWER), self._frame(self.STRAY_ERROR)])
+        self.assertEqual((p.verdict(), [r.kind for r in p.responses]), ("ok", ["turn"]))
+
+    def test_error_after_a_side_request_still_counts(self):
+        # The same frames, but Codex did not print this response's text (or failed): the response was
+        # a side request and the error may be the turn itself, so the model stays unconfirmed.
+        side = dict(self.ANSWER, output=[{"type": "message", "content": [{"type": "output_text", "text": "A title"}]}])
+        self.assertEqual(self._run([self.BANNER_179, self._single("completed", **side), self._frame(self.STRAY_ERROR)]).verdict(), "ERROR")
+        self.assertEqual(self._run([self.BANNER_179, self._single("completed", **self.ANSWER), self._frame(self.STRAY_ERROR)],
+                                   rc=1).verdict(), "ERROR")
+
+    def test_no_traffic_note_does_not_recommend_wire_mode(self):
+        p = self._run([self.BANNER_179])
+        note = " ".join(p.notes)
+        self.assertIn("upgrade Codex", note)
+        self.assertNotIn("try --wire", note)
+
     def test_incomplete_turn_is_unknown_with_status_note(self):
         p = self._run([self._frame({"type": "response.completed", "response": {"id": "resp_w", "model": "gpt-6-astra", "status": "completed"}}),
                        self._frame({"type": "response.incomplete", "response": {"id": "resp_t", "model": "gpt-6-astra", "status": "incomplete",
@@ -834,14 +883,75 @@ class UpdateCheck(unittest.TestCase):
         self.assertIn("too small", cmc.verify_download(d / "small.exe"))
         (d / "text.exe").write_bytes(b"#!" + b"\0" * 1_500_000)
         self.assertIn("not a Windows executable", cmc.verify_download(d / "text.exe"))
-        script = cmc.self_update_script(pathlib.Path(r"C:\a b\app.exe"), pathlib.Path(r"C:\a b\app.new.exe"), 4321, ["--updated-from", "1.0"])
+        script = cmc.self_update_script(4321, ["--updated-from", "1.0", "--lang", "ko"])
         self.assertNotIn("|", script)  # pipelines hang in a console-less cmd.exe
         self.assertNotIn("tasklist", script)
         self.assertIn("if %N% geq 60 goto fail", script)
-        self.assertIn('move /y "C:\\a b\\app.new.exe" "C:\\a b\\app.exe"', script)
-        self.assertIn("app.new.update.log", script)
-        self.assertIn('start "" "C:\\a b\\app.exe" "--updated-from" "1.0"', script)
+        self.assertIn('move /y "%CRD_UPDATE_NEW%" "%CRD_UPDATE_TARGET%"', script)
+        self.assertIn('start "" "%CRD_UPDATE_TARGET%" "--updated-from" "1.0" "--lang" "ko"', script)
+        # after a failed swap the old exe comes back, and must not try the same update again
+        self.assertIn('start "" "%CRD_UPDATE_TARGET%" "--no-auto-update" "--lang" "ko"', script)
         self.assertIn('del "%~f0"', script)
+        env = cmc.self_update_env(pathlib.Path("d/app.exe"), pathlib.Path("d/app.new.exe"), pathlib.Path("d/app.new.update.cmd"))
+        self.assertTrue(env["CRD_UPDATE_LOG"].endswith("app.new.update.log"))
+        self.assertEqual({k for k in env if f"%{k}%" not in script}, {"CRD_UPDATE_SCRIPT"})  # that one is on the command line
+
+    def _swap(self, folders, tries, unlock_after):
+        """Run the real update helper in each folder at once. The old exe is held open like a running
+        program for `unlock_after` seconds (None: until the helper gives up). The files are dummies, so
+        the helper notes what it would start instead of starting it. Returns {folder: (exe, note, files)}."""
+        import tempfile
+        real = cmc.self_update_script
+        cmc.self_update_script = lambda pid, args: (real(pid, args).replace("geq 60", f"geq {tries}")
+                                                    .replace('start "" "%CRD_UPDATE_TARGET%"', '>"%CRD_UPDATE_TARGET%.started" echo'))
+        out = {}
+        with tempfile.TemporaryDirectory() as base:
+            jobs = []
+            try:
+                for i, name in enumerate(folders):
+                    d = pathlib.Path(base) / str(i) / name
+                    d.mkdir(parents=True)
+                    exe, new = d / "app (1).exe", d / "app (1).new.exe"
+                    exe.write_bytes(b"old")
+                    new.write_bytes(b"new")
+                    held = exe.open("rb")
+                    jobs.append((name, exe, held, None))
+                    jobs[-1] = (name, exe, held, cmc.launch_replacer(exe, new, ["--updated-from", "1.0", "--lang", "ko"]))
+                if unlock_after is not None:
+                    time.sleep(unlock_after)
+                    for _, _, held, _ in jobs:
+                        held.close()
+                end = time.time() + 30
+                while any(script.exists() for *_, script in jobs) and time.time() < end:
+                    time.sleep(0.1)
+            finally:
+                cmc.self_update_script = real
+                for _, _, held, _ in jobs:
+                    held.close()
+            for name, exe, _, _ in jobs:
+                note = pathlib.Path(str(exe) + ".started")
+                out[name] = (exe.read_bytes(), note.read_text().split() if note.exists() else None,
+                             sorted(p.name for p in exe.parent.iterdir()))
+        return out
+
+    @unittest.skipUnless(os.name == "nt", "the update helper is a cmd script")
+    def test_swap_works_in_folders_cmd_finds_difficult(self):
+        # regression: the paths were written into the script as UTF-8, which cmd.exe reads in the OEM
+        # code page, so an exe under a Korean folder or user name was never replaced
+        folders = ["plain", "다운로드", "홍길동 새 폴더", "日本語", "100%done", "%TEMP%", "a&b", "x(86)", "caret^ bang!"]
+        got = self._swap(folders, tries=20, unlock_after=0.2)
+        for name in folders:
+            with self.subTest(folder=name):
+                self.assertEqual(got[name], (b"new", ['"--updated-from"', '"1.0"', '"--lang"', '"ko"'],
+                                             ["app (1).exe", "app (1).exe.started"]))
+
+    @unittest.skipUnless(os.name == "nt", "the update helper is a cmd script")
+    def test_old_exe_is_started_again_when_the_swap_fails(self):
+        exe, started, files = self._swap(["다운로드"], tries=2, unlock_after=None)["다운로드"]
+        self.assertEqual(exe, b"old")
+        self.assertEqual(started, ['"--no-auto-update"', '"--lang"', '"ko"'])
+        self.assertNotIn("app (1).new.exe", files)
+        self.assertIn("app (1).new.update.log", files)  # kept for support
 
     def test_helper_is_started_without_pyinstaller_child_markers(self):
         import tempfile
