@@ -528,8 +528,9 @@ class AgentTest:
             cmd = cmc.build_codex_cmd(self._codex, self.model, AGENT_TEST_EFFORT, self._tier, AGENT_TEST_PROMPT, True)
             self.monitor = LiveMonitor(self._codex, workdir, cmd[len(self._codex):], launcher=self._launcher)
             self.monitor.start()
+            started = time.time()  # setting up the proxy does not eat into Codex's time
             while not self.cancelled:
-                if time.time() - t0 > self.timeout:
+                if time.time() - started > self.timeout:
                     self.timed_out = True
                     self.notes.append(f"stopped after {self.timeout:.0f}s: Codex had not finished")
                     break
@@ -538,12 +539,11 @@ class AgentTest:
                 except queue.Empty:
                     continue
                 ended = self._take(ev)
-                if ended:  # frames decoded just before the exit still count
-                    while not self.monitor.events.empty():
-                        self._take(self.monitor.events.get_nowait())
                 self.on_update()
                 if ended:
                     break
+            while not self.monitor.events.empty():  # what was decoded just before the end still counts
+                self._take(self.monitor.events.get_nowait())
         except Exception as e:
             self.error = f"{type(e).__name__}: {cmc.redact(str(e))}"
         finally:

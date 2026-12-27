@@ -558,14 +558,14 @@ class AgentTestRuns(unittest.TestCase):
                     test.monitor.events.put(("message", msg(direction, obj, conn)))
                 if finish:
                     proc.finish(rc)
+                elif "timeout" not in kw:
+                    test.cancel()
             threading.Thread(target=play, daemon=True).start()
             return proc
 
         test = live.AgentTest(["codex-fake"], "gpt-6.3-astra", launcher=launcher, **kw)
         orig, cmc.kill_tree = cmc.kill_tree, lambda p: setattr(p, "killed", True)
         try:
-            if not finish:
-                threading.Timer(0.5, test.cancel).start() if "timeout" not in kw else None
             test.run()
         finally:
             cmc.kill_tree = orig
