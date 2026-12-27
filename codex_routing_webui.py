@@ -93,6 +93,10 @@ UI: Dict[str, Dict[str, str]] = {
         "agentCount": "{n}번 대답", "agentCount1": "1번 대답", "agentBad": "바꿔치기 {n}번",
         "answersHint": "에이전트 하나가 여러 번 대답할 수 있어요",
         "logFolded": "눌러서 리뷰와 대답 하나하나 보기",
+        "buddyHi": "이번엔 제가 할게요오!", "buddyRun": "두 눈 크게 뜨고 보고 있을게요!",
+        "buddyOk": "이상 무! 부른 모델이 맞아요!", "buddyBad": "바꿔치기 발견! 여기예요, 여기!",
+        "buddyWarn": "어라? 이건 좀 봐야겠는데요...", "buddyRest": "수고했어요! 또 불러 주세요!",
+        "buddyYes": "오, 그럼 부탁해요!", "buddyDuty": "맡겨만 주세요!",
         "reviewTitle": "기록 리뷰", "reviewHint": "아래 기록을 앱이 자동으로 정리했어요",
         "reviewOk": "대답 {n}번 모두 부른 모델이 그대로 대답했어요. **바꿔치기는 없어요.**",
         "reviewOkSoFar": "지금까지 끝난 대답 {n}번은 모두 부른 모델이 그대로 대답했어요.",
@@ -148,6 +152,10 @@ UI: Dict[str, Dict[str, str]] = {
         "agentCount": "{n} responses", "agentCount1": "1 response", "agentBad": "{n} rerouted",
         "answersHint": "one agent can answer several times",
         "logFolded": "click for a review and every single answer",
+        "buddyHi": "My turn! Leave this one to meee!", "buddyRun": "Eyes wide open, I'm watching!",
+        "buddyOk": "All clear! That's the model you called!", "buddyBad": "Switcheroo! Over here, look!",
+        "buddyWarn": "Huh? This one needs a look...", "buddyRest": "Good work! Call me again!",
+        "buddyYes": "Oh, all yours then!", "buddyDuty": "You can count on me!",
         "reviewTitle": "Review", "reviewHint": "the app sums up the list below",
         "reviewOk": "All responses ({n}) came from the model that was called. **Nothing was rerouted.**",
         "reviewOkSoFar": "So far, every finished response ({n}) came from the model that was called.",
@@ -339,7 +347,7 @@ body.opening .page > :nth-child(4) { animation-delay: .2s; }
 .hero .circle { position: absolute; width: 250px; height: 250px; left: 30px; top: 50%; margin-top: -135px; color: var(--tone, var(--accent));
   opacity: .45; animation: spin 50s linear infinite; }
 .hero .circle .inner { transform-origin: 100px 100px; animation: spinBack 24s linear infinite; }
-.hero .mascot { position: relative; display: block; width: 300px; height: 300px; object-fit: contain; object-position: 50% 100%;
+.hero .mascot, .buddy img { position: relative; display: block; width: 300px; height: 300px; object-fit: contain; object-position: 50% 100%;
   margin-bottom: -4px; filter: drop-shadow(0 12px 22px rgba(0, 0, 0, .5)); animation: breathe 5s ease-in-out infinite;
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%);
   mask-image: linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%); }
@@ -348,6 +356,29 @@ body.opening .page > :nth-child(4) { animation-delay: .2s; }
   box-shadow: 0 0 0 4px rgba(255, 88, 114, .25), 0 8px 24px rgba(255, 88, 114, .55); }
 .hero[data-tone="bad"] .exclaim { animation: pop .45s cubic-bezier(.2, .9, .3, 1.4) .1s both; }
 .hero .right { display: flex; flex-direction: column; justify-content: center; gap: 12px; min-width: 0; padding: 28px 0; }
+/* the live tab changes the guard: the lookout leaps in on the right, the two talk, and she takes the inspector's
+   place. #buddy sits exactly on that place and starts 807px to the right of it; the page has a fixed width. */
+#l-hero .right { padding: 54px 0 24px; }  /* the strip above the words belongs to the speech bubbles */
+#l-hero .brief { max-width: 505px; }
+.buddy { position: absolute; left: 5px; bottom: 0; z-index: 3; pointer-events: none; transform: translateX(807px); transform-origin: 60% 100%; }
+.buddy.pop { animation: buddyIn .75s cubic-bezier(.3, .8, .4, 1) both; }
+.buddy.dash { animation: buddyDash .85s ease-in-out both; }
+.hero .left.leave .mascot { animation: guardLeaves .6s ease-in both; }
+.hero .left.hop .mascot { animation: buddyHop .45s ease-out both; }
+.say { position: absolute; top: 12px; z-index: 4; padding: 8px 15px; background: #ffffff; color: #1d2450; font-size: 15px; font-weight: 800;
+  white-space: nowrap; box-shadow: 0 8px 26px rgba(0, 0, 0, .45); pointer-events: none; opacity: 0; transform: scale(.5);
+  transition: opacity .2s ease, transform .28s cubic-bezier(.2, .9, .3, 1.4); }
+.say.on { opacity: 1; transform: none; }
+#l-say { left: 296px; border-radius: 17px 17px 17px 4px; transform-origin: 0 100%; }
+#buddy-say { right: 216px; border-radius: 17px 17px 4px 17px; transform-origin: 100% 100%; }
+/* she is drawn down to the waist, so no jump may lift her lower end above the edge of the card */
+@keyframes buddyIn { 0% { transform: translate(877px, 105%) rotate(16deg); } 55% { transform: translate(801px, 2%) rotate(-7deg); }
+  75% { transform: translate(809px, 6%) rotate(3deg); } 100% { transform: translateX(807px); } }
+@keyframes buddyDash { 0% { transform: translateX(807px); } 14% { transform: translate(817px, 14%) rotate(3deg); }
+  42% { transform: translate(470px, 3%) rotate(-8deg); } 62% { transform: translate(220px, 16%) rotate(-2deg); }
+  82% { transform: translate(40px, 2%) rotate(-5deg); } 100% { transform: none; } }
+@keyframes guardLeaves { 25% { transform: translateX(14px) rotate(2deg); } 100% { transform: translateX(-125%) rotate(-9deg); } }
+@keyframes buddyHop { 35% { transform: translateY(16px) rotate(-2deg); } 70% { transform: translateY(-3px); } 100% { transform: none; } }
 .hero .statusrow { display: flex; align-items: center; gap: 10px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px;
   color: var(--tone, var(--accent-ink)); background: color-mix(in srgb, var(--tone, var(--accent)) 16%, transparent);
@@ -751,6 +782,8 @@ body.opening .page > :nth-child(4) { animation-delay: .2s; }
           <span class="folderline"><span id="l-folderlabel"></span> <span class="path" id="l-folder" title=""></span></span>
         </div>
       </div>
+      <div class="buddy hidden" id="buddy"><img id="buddy-pic" alt=""></div>
+      <div class="say" id="l-say"></div><div class="say" id="buddy-say"></div>
     </div>
 
     <div class="strip">
@@ -846,13 +879,54 @@ function t() { return crd.T[crd.vm.lang]; }
 
 function heroPicture(tone) { return window.HERO_SRC[tone] || window.HERO_SRC.idle; }
 
+/* The live tab's change of guard. It plays once, the first time the tab is opened; from then on the lookout has
+   the inspector's place there and shows the session's mood. Whatever happens meanwhile (monitoring starts, the
+   tab changes) ends the scene at once, so it never stands in the way. */
+const BUDDY_LINE = { idle: "buddyRest", run: "buddyRun", ok: "buddyOk", bad: "buddyBad", warn: "buddyWarn" };
+let sceneTimers = [];
+const sayTimers = {};
+function say(id, line) {
+  $(id).textContent = line;
+  $(id).classList.add("on");
+  clearTimeout(sayTimers[id]);
+  sayTimers[id] = setTimeout(() => $(id).classList.remove("on"), 4500);
+}
+function hush() { ["l-say", "buddy-say"].forEach((id) => $(id).classList.remove("on")); }
+function livePicture() { return crd.onDuty ? window.BUDDY_SRC[crd.vm.live.buddy] : heroPicture(crd.vm.live.tone); }
+function buddyHop(line) {
+  const left = $("l-hero").querySelector(".left");
+  left.classList.remove("hop"); void left.offsetWidth; left.classList.add("hop");
+  say("l-say", line);
+}
+function takeOver() {
+  if (crd.onDuty) return;
+  sceneTimers.forEach(clearTimeout); sceneTimers = [];
+  crd.onDuty = true;
+  hush();
+  const pic = $("l-hero").querySelector(".mascot");
+  pic.src = livePicture();
+  const settled = () => { $("buddy").className = "buddy hidden"; $("l-hero").querySelector(".left").classList.remove("leave"); };
+  /* not before her picture is ready, or the inspector would flash up; but never wait long for it */
+  Promise.race([pic.decode(), new Promise((r) => setTimeout(r, 300))]).then(settled, settled);
+}
+function liveHello() {
+  if (crd.onDuty) return;
+  if (REDUCE_MOTION.matches) { takeOver(); say("l-say", t().buddyHi); return; }
+  const at = (ms, f) => sceneTimers.push(setTimeout(f, ms));
+  $("buddy").className = "buddy pop";
+  at(450, () => say("buddy-say", t().buddyHi));
+  at(2000, () => say("l-say", t().buddyYes));
+  at(3700, () => { hush(); $("l-hero").querySelector(".left").classList.add("leave"); $("buddy").className = "buddy dash"; });
+  at(4560, () => { takeOver(); say("l-say", t().buddyDuty); });
+}
+
 /* while idle or checking she moves, unless motion is turned down (followed live, not just at start) */
 function setMotion() {
   const moving = REDUCE_MOTION.matches ? window.MASCOT_SRC : window.MASCOT_ANIM_SRC;
   window.HERO_SRC.idle = window.HERO_SRC.running = moving;
   ["c-hero", "l-hero"].forEach((id) => {
     const hero = $(id);
-    const pic = heroPicture(hero.getAttribute("data-tone"));
+    const pic = id === "l-hero" && crd.onDuty ? livePicture() : heroPicture(hero.getAttribute("data-tone"));
     if (hero.querySelector(".mascot").src !== pic) hero.querySelector(".mascot").src = pic;
   });
 }
@@ -1054,11 +1128,19 @@ function render(vm) {
   const lhero = $("l-hero");
   if (crd.prevTone.live !== l.tone) {
     lhero.setAttribute("data-tone", l.tone);
-    lhero.querySelector(".mascot").src = heroPicture(l.tone);
+    lhero.querySelector(".mascot").src = livePicture();
     bopHero(lhero);
     if (l.tone === "bad" && crd.prevTone.live !== null) alarm(lhero);
     crd.prevTone.live = l.tone;
   }
+  if (crd.prevBuddy !== l.buddy) {
+    if (crd.prevBuddy) {
+      takeOver();  // the session goes first
+      lhero.querySelector(".mascot").src = livePicture();
+      if (crd.tab === "live") buddyHop(s[BUDDY_LINE[l.buddy]]);
+    }
+    crd.prevBuddy = l.buddy;
+  } else if (langChanged) hush();
   setChip($("l-chip"), l.tone, l.chip);
   $("l-status").textContent = crd.toast.live || l.status;
   $("l-head").textContent = l.head;
@@ -1123,11 +1205,14 @@ function selectTab(name) {
   other.classList.add("hidden");
   page.classList.remove("hidden");
   page.classList.remove("slide"); void page.offsetWidth; page.classList.add("slide");
-  if (name === "live" && crd.guidePending) { crd.guidePending = false; showGuide(); }
+  if (name !== "live") { if (sceneTimers.length) takeOver(); return; }
+  if (crd.guidePending) { crd.guidePending = false; crd.helloPending = true; showGuide(); }  /* she waits for the guide to close */
+  else liveHello();
 }
 
 /* ---------------------------------------------------------------- modals */
-function closeOverlay() { const ov = $("overlay"); ov.classList.add("hidden"); ov.innerHTML = ""; resetOverlay(); }
+function closeOverlay() { const ov = $("overlay"); ov.classList.add("hidden"); ov.innerHTML = ""; resetOverlay();
+  if (crd.helloPending) { crd.helloPending = false; if (crd.tab === "live") liveHello(); } }
 
 /* only Help closes on a backdrop click, and only when the press also started on the backdrop
    (a text selection dragged out of the card ends with a click on the overlay) */
@@ -1319,6 +1404,7 @@ function call(p) { return p.catch(() => null); }  // js_api errors surface as re
 function wire() {
   $("tab-check").onclick = () => selectTab("check");
   $("tab-live").onclick = () => selectTab("live");
+  $("l-hero").querySelector(".left").onclick = () => { if (crd.onDuty) buddyHop(t()[BUDDY_LINE[crd.vm.live.buddy]]); };
   document.querySelectorAll("#langtoggle span").forEach((el) =>
     el.onclick = () => call(api().set_lang(el.dataset.lang)));
   $("helpbtn").onclick = () => showHelp("usage");
@@ -1389,6 +1475,8 @@ window.addEventListener("pywebviewready", () => {
     window.AVATAR_SRC = document.querySelector(".header img.logo").src;
     /* the verdict card shows her mood (setMotion fills in idle and running) */
     window.MASCOT_ANIM_SRC = data.hero.anim;
+    window.BUDDY_SRC = data.buddy;
+    $("buddy-pic").src = data.buddy.idle;
     window.HERO_SRC = { ok: data.hero.ok, bad: data.hero.bad, warn: data.hero.warn };
     crd.guidePending = data.showGuide && !crd.guideSuppressed;
     fillSelects(data.models, data.efforts);
@@ -2066,6 +2154,8 @@ class WebApp:
         model, effort, src = self.cfg_live
         return {
             "on": running, "tone": tone, "chip": chip, "head": head, "brief": brief,
+            # the lookout's mood: the card's tone, but she tells "watching" from "all clear so far"
+            "buddy": tone if tone != "running" else "ok" if head == self.v("liveOkHead") else "run",
             "status": self._live_status_line(),
             "rows": self._live_rows(self.agg), "map": self._agent_map(self.agg, running),
             "mapCount": self._map_count(self.agg), "rowCount": self._answers(len(self.agg.rows)), "notes": "\n".join(self.live_lines),
@@ -2095,6 +2185,7 @@ class WebApp:
                 "moodError": _data_uri("mood_error_56"),
                 "hero": {"anim": _data_uri("mascot_anim"), "ok": _data_uri("mood_ok_256"),
                          "bad": _data_uri("mood_rerouted_256"), "warn": _data_uri("mood_error_256")},
+                "buddy": {mood: _data_uri(f"lookout_{mood}_320") for mood in ("idle", "run", "ok", "bad", "warn")},
                 "showGuide": not bool(self.settings.get("skip_live_guide")),
                 "vm": self.build_vm(),
             }

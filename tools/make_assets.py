@@ -4,6 +4,7 @@
 Usage: python tools/make_assets.py [SOURCE_DIR]   (default: art/source)
 SOURCE_DIR holds mascot.png, mood_ok.png, mood_rerouted.png, mood_idle.png, mood_error.png (any size,
 transparent background), optionally icon.png (a closer crop for the window icon; mascot.png otherwise),
+lookout_*.png (the live monitor's lookout: idle, run, ok, bad, warn),
 mascot_anim.webp (the animated mascot, embedded as it is; the READMEs show this very file) and the
 sticker_*.png decorations. A picture whose source is missing keeps its current data, so the stickers need
 no source to rebuild the rest. It also writes the copies the READMEs show (docs/mood-*.png,
@@ -14,7 +15,7 @@ import io
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -25,6 +26,7 @@ MOOD = ((56, "png"), (256, "webp"))
 SIZES = {"mascot": ((72, "png"), (96, "png"), (256, "png")),
          "icon": ((112, "png"),),  # her face, for the round avatar in the header and dialogs
          "mood_ok": MOOD, "mood_rerouted": MOOD, "mood_idle": ((56, "png"),), "mood_error": MOOD,
+         **{f"lookout_{m}": ((320, "webp"),) for m in ("idle", "run", "ok", "bad", "warn")},
          "sticker_flower": ((26, "png"), (44, "png")), "sticker_leaf": ((26, "png"), (44, "png")),
          "sticker_sparkle": ((26, "png"), (44, "png")), "sticker_heart": ((26, "png"), (44, "png"))}
 ANIMATIONS = ("mascot_anim",)
@@ -33,8 +35,8 @@ COPIES = {"docs/mascot.png": "mascot_256",
           **{f"docs/mood-{m}.png": f"mood_{m}_56" for m in ("ok", "rerouted", "error")}}
 
 
-def trim(img: Image.Image) -> Image.Image:
-    """Crop to the non-transparent content and make it square."""
+def trim(img: Image.Image, stand: bool = False) -> Image.Image:
+    """Crop to the non-transparent content and make it square, centred or `stand`ing on the bottom edge."""
     img = img.convert("RGBA")
     box = img.getbbox()
     if box:
@@ -42,8 +44,19 @@ def trim(img: Image.Image) -> Image.Image:
     w, h = img.size
     side = max(w, h)
     square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
-    square.paste(img, ((side - w) // 2, (side - h) // 2))
+    square.paste(img, ((side - w) // 2, side - h if stand else (side - h) // 2))
     return square
+
+
+def fade_edges(img: Image.Image, top: float = 0.07, side: float = 0.03) -> Image.Image:
+    """Fade hair that ran out of the drawing at its top and sides, which would end in a straight line."""
+    w, h = img.size
+    fade = Image.new("L", (w, h))
+    fade.putdata([round(255 * min(1.0, (y + 0.5) / (top * h), (x + 0.5) / (side * w), (w - x - 0.5) / (side * w)))
+                  for y in range(h) for x in range(w)])
+    img = img.convert("RGBA")
+    img.putalpha(ImageChops.multiply(img.getchannel("A"), fade))
+    return img
 
 
 def encode(img: Image.Image, fmt: str) -> bytes:
@@ -76,7 +89,10 @@ def main(src: str) -> int:
             images.update({k: old[k] for k in kept})
             print(f"no {path}: kept {', '.join(kept) or 'nothing'}", file=sys.stderr)
             continue
-        base = trim(Image.open(path))
+        if name.startswith("lookout_"):  # she leans over the bottom edge of the card
+            base = trim(fade_edges(Image.open(path)), stand=True)
+        else:
+            base = trim(Image.open(path))
         for size, fmt in sizes:
             small = base.resize((size, size), Image.LANCZOS)
             images[f"{name}_{size}"] = base64.b64encode(encode(small, fmt)).decode("ascii")

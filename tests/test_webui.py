@@ -238,6 +238,28 @@ class LiveFlow(WebUiBase):
         self.app.clear_live()
         self.assertEqual(self.app.build_vm()["live"]["map"], [])
 
+    def test_lookout_follows_the_session(self):
+        def mood():
+            return self.app.build_vm()["live"]["buddy"]
+
+        def answer(rid, model, status="completed"):
+            return msg("s2c", {"type": "response." + status, "response": {"id": rid, "model": model, "status": status}})
+        self.assertEqual(mood(), "idle")
+        self.start()
+        self.assertEqual(mood(), "run")
+        self.feed(msg("c2s", {"type": "response.create", "model": "gpt-6-astra", "input": [{"role": "user"}]}),
+                  answer("a", "gpt-6-astra"))
+        self.wait_vm(lambda v: len(v["live"]["rows"]) == 1 and v["live"]["buddy"] == "ok")
+        self.feed(answer("b", "gpt-5.6-luna"))
+        self.wait_vm(lambda v: v["live"]["buddy"] == "bad")
+        self.app.stop_live()
+        self.assertEqual(mood(), "idle")
+        self.start()
+        self.app.clear_live()
+        self.feed(msg("c2s", {"type": "response.create", "model": "gpt-6-astra", "input": [{"role": "user"}]}),
+                  answer("c", "gpt-6-astra", "failed"))
+        self.wait_vm(lambda v: v["live"]["buddy"] == "warn")
+
     def test_live_rows_summary_stop_and_clear(self):
         self.start()
         vm = self.wait_vm(lambda v: "proxy listening" in v["live"]["notes"])
@@ -855,6 +877,58 @@ class MascotPictures(WebUiBase):
             text = (root / readme).read_text(encoding="utf-8")
             self.assertIn('src="art/source/mascot_anim.webp"', text)
             self.assertIn('srcset="docs/mascot.png"', text)
+
+    def guard_scene(self, script, *flags):
+        """Run `script` in the real page; each look() notes who has the main place (inspector or the lookout's
+        mood), whether the lookout is on the right, and both bubbles."""
+        data = self.app.init()
+        self.assertEqual(sorted(data["buddy"]), ["bad", "idle", "ok", "run", "warn"])
+        self.assertEqual(len(set(data["buddy"].values())), 5)  # five different pictures
+        bad = dict(data["vm"], live=dict(data["vm"]["live"], buddy="bad", tone="bad"))
+        after = ("const got = [], el = (id) => document.getElementById(id), wait = (ms) => new Promise((r) => setTimeout(r, ms));"
+                 "const line = (id) => el(id).classList.contains('on') ? el(id).textContent : '';"
+                 "const look = () => { const src = document.querySelector('#l-hero .mascot').src;"
+                 "got.push([Object.keys(BUDDY_SRC).find((k) => BUDDY_SRC[k] === src) || 'inspector',"
+                 "el('buddy').className.replace('buddy ', ''), line('l-say'), line('buddy-say')].join('|')); };"
+                 "const BAD = " + json.dumps(bad) + ";"
+                 "(async () => { " + script + " document.title = 'SCENE:' + got.join(';'); })();")
+        with tempfile.TemporaryDirectory() as tmp:
+            page = pathlib.Path(tmp) / "page.html"
+            page.write_text(webui.preview_page(dict(data, showGuide=False), after), encoding="utf-8")
+            out = subprocess.run([EDGE, *flags, "--headless=new", "--disable-gpu", "--virtual-time-budget=15000",
+                                  f"--user-data-dir={pathlib.Path(tmp) / 'edge'}", "--dump-dom", page.as_uri()],
+                                 capture_output=True, timeout=90).stdout.decode("utf-8", "replace")
+        found = re.search(r"<title>SCENE:(.*?)</title>", out)
+        self.assertIsNotNone(found, "the page did not render")
+        return found.group(1).split(";")
+
+    @unittest.skipUnless(os.path.exists(EDGE), "needs Microsoft Edge")
+    def test_lookout_takes_the_inspectors_place_on_the_live_tab(self):
+        w = webui.UI["en"]
+        self.assertEqual(self.guard_scene(
+            "look(); selectTab('live'); await wait(800); look(); await wait(1500); look(); await wait(1600); look();"
+            "await wait(1600); look(); render(BAD); await wait(400); look();"
+            "selectTab('check'); selectTab('live'); await wait(5000); look();"), [
+            "inspector|hidden||",
+            f"inspector|pop||{w['buddyHi']}",  # she volunteers...
+            f"inspector|pop|{w['buddyYes']}|{w['buddyHi']}",  # ...the inspector agrees...
+            "inspector|dash||",  # ...one leaves, the other comes over...
+            f"idle|hidden|{w['buddyDuty']}|",  # ...and has the place
+            f"bad|hidden|{w['buddyBad']}|",  # from now on she shows the session's mood
+            "bad|hidden||"])  # and the scene does not play again
+
+    @unittest.skipUnless(os.path.exists(EDGE), "needs Microsoft Edge")
+    def test_change_of_guard_never_stands_in_the_way(self):
+        w = webui.UI["en"]
+        self.assertEqual(self.guard_scene(
+            "selectTab('live'); await wait(800); render(BAD); await wait(400); look(); await wait(5000); look();"),
+            [f"bad|hidden|{w['buddyBad']}|", "bad|hidden||"])  # monitoring goes first
+        self.assertEqual(self.guard_scene(
+            "crd.guidePending = true; selectTab('live'); await wait(3000); look(); closeOverlay(); await wait(800); look();"
+            "selectTab('check'); await wait(400); look();"),
+            ["inspector|hidden||", f"inspector|pop||{w['buddyHi']}", "idle|hidden||"])  # after the first-time guide
+        self.assertEqual(self.guard_scene("selectTab('live'); await wait(400); look();", "--force-prefers-reduced-motion"),
+                         [f"idle|hidden|{w['buddyHi']}|"])  # no scene when motion is turned down
 
     @unittest.skipUnless(os.path.exists(EDGE) and crp.have_crypto(), "needs Microsoft Edge and cryptography")
     def test_sub_agent_check_keeps_the_single_responses_folded(self):

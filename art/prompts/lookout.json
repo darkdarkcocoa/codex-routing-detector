@@ -1,0 +1,44 @@
+{
+  "model": "nai-diffusion-5-full",
+  "size": "1024x1024",
+  "steps": 28,
+  "scale": 5.5,
+  "sampler": "k_euler_ancestral",
+  "noise_schedule": "karras",
+  "styles": {
+    "base": "masterpiece, best quality, very aesthetic, absurdres, high-end korean webtoon illustration, 1.15::artist:dino_(dinoartforame), artist:yoneyama_mai::, 1.25::super cute gorgeous anime girl, expressive sparkling eyes, crisp delicate lineart, rich luminous painterly shading, standout charming character design::, simple background, plain flat white background, centered, full character inside the frame",
+    "no_sparkle": "masterpiece, best quality, very aesthetic, absurdres, high-end korean webtoon illustration, 1.15::artist:dino_(dinoartforame), artist:yoneyama_mai::, 1.25::super cute gorgeous anime girl, crisp delicate lineart, rich luminous painterly shading, standout charming character design::, simple background, plain flat white background, centered, full character inside the frame"
+  },
+  "pictures": {
+    "idle": {
+      "seed": 2026122721,
+      "style": "base",
+      "negative": "speech bubble, comic bubble, dialogue box, text, letters, korean text, english text, kanji, hanja, watermark, signature, username, page number, 3d render, photorealistic, photography, manga screentone black and white, monochrome, lowres, bad anatomy, bad hands, extra digits, fewer digits, missing fingers, fused fingers, extra limbs, extra legs, worst quality, low quality, blurry, mint green hair, beret, trench coat, magnifying glass, child, loli, cleavage, revealing clothes, multiple girls, gradient background, scenery, shadow on background, cropped hands",
+      "caption": "1girl, solo, cute 20-year-old young woman lookout sailor, long wavy sky-blue hair in a high ponytail with a white ribbon, deep blue eyes, small white sailor cap, navy and white sailor-collar jacket with gold buttons and a yellow neckerchief, upper body from the top of her head down to her waist, both elbows and hands fully inside the frame, small even margin around her, popping into view, leaning forward toward the viewer with bouncing hair, eager excited open-mouth smile, volunteering, holding brass binoculars up beside her face in one hand, other hand saluting at her forehead, both arms and hands naturally connected"
+    },
+    "run": {
+      "seed": 2026122901,
+      "style": "no_sparkle",
+      "negative": "speech bubble, comic bubble, dialogue box, text, letters, korean text, english text, kanji, hanja, watermark, signature, username, page number, 3d render, photorealistic, photography, manga screentone black and white, monochrome, lowres, bad anatomy, bad hands, extra digits, fewer digits, missing fingers, fused fingers, extra limbs, extra legs, worst quality, low quality, blurry, mint green hair, beret, trench coat, magnifying glass, child, loli, cleavage, revealing clothes, multiple girls, gradient background, scenery, shadow on background, cropped hands, ground line, table, visible eyes, eyes, looking at viewer, eyes above binoculars, looking over binoculars, extra binoculars, telescope, distorted binoculars, four lenses, sunglasses",
+      "caption": "1girl, solo, cute 20-year-old young woman lookout sailor, long wavy sky-blue hair in a high ponytail with a white ribbon, small white sailor cap, navy and white sailor-collar jacket with long navy sleeves, white cuffs and gold buttons, yellow neckerchief, upper body from the top of her head down to her waist, both elbows and hands and the whole ponytail fully inside the frame, small even margin around her, 1.4::looking through binoculars::, facing the viewer, straight-on, 1.3::both eyes completely hidden behind the binoculars::, eyepieces pressed against her eyes, the two large round front lenses pointing at the viewer covering the upper half of her face, brass binoculars held level with both hands, one hand on each barrel, elbows out, small excited open-mouth smile, both arms and hands naturally connected"
+    },
+    "ok": {
+      "seed": 2026122812,
+      "style": "base",
+      "negative": "speech bubble, comic bubble, dialogue box, text, letters, korean text, english text, kanji, hanja, watermark, signature, username, page number, 3d render, photorealistic, photography, manga screentone black and white, monochrome, lowres, bad anatomy, bad hands, extra digits, fewer digits, missing fingers, fused fingers, extra limbs, extra legs, worst quality, low quality, blurry, mint green hair, beret, trench coat, magnifying glass, child, loli, cleavage, revealing clothes, multiple girls, gradient background, scenery, shadow on background, cropped hands, ground line, table",
+      "caption": "1girl, solo, cute 20-year-old young woman lookout sailor, long wavy sky-blue hair in a high ponytail with a white ribbon, deep blue eyes, small white sailor cap, navy and white sailor-collar jacket with long navy sleeves, white cuffs and gold buttons, yellow neckerchief, upper body from the top of her head down to her waist, both elbows and hands and the whole ponytail fully inside the frame, small even margin around her, closed eyes, ^_^, proud happy smile, crisp salute with one hand at her forehead, brass binoculars hanging from a strap around her neck, other hand on her hip, a few small golden sparkles around her, both arms and hands naturally connected"
+    },
+    "bad": {
+      "seed": 2026122822,
+      "style": "base",
+      "negative": "speech bubble, comic bubble, dialogue box, text, letters, korean text, english text, kanji, hanja, watermark, signature, username, page number, 3d render, photorealistic, photography, manga screentone black and white, monochrome, lowres, bad anatomy, bad hands, extra digits, fewer digits, missing fingers, fused fingers, extra limbs, extra legs, worst quality, low quality, blurry, mint green hair, beret, trench coat, magnifying glass, child, loli, cleavage, revealing clothes, multiple girls, gradient background, scenery, shadow on background, cropped hands, ground line, table",
+      "caption": "1girl, solo, cute 20-year-old young woman lookout sailor, long wavy sky-blue hair in a high ponytail with a white ribbon, deep blue eyes, small white sailor cap, navy and white sailor-collar jacket with long navy sleeves, white cuffs and gold buttons, yellow neckerchief, upper body from the top of her head down to her waist, both elbows and hands and the whole ponytail fully inside the frame, small even margin around her, shocked alarmed expression, wide eyes, open mouth, shouting a warning, pointing her index finger straight at the viewer, other hand holding brass binoculars with their lenses glowing bright red, both arms and hands naturally connected"
+    },
+    "warn": {
+      "seed": 2026122831,
+      "style": "base",
+      "negative": "speech bubble, comic bubble, dialogue box, text, letters, korean text, english text, kanji, hanja, watermark, signature, username, page number, 3d render, photorealistic, photography, manga screentone black and white, monochrome, lowres, bad anatomy, bad hands, extra digits, fewer digits, missing fingers, fused fingers, extra limbs, extra legs, worst quality, low quality, blurry, mint green hair, beret, trench coat, magnifying glass, child, loli, cleavage, revealing clothes, multiple girls, gradient background, scenery, shadow on background, cropped hands, ground line, table, smile",
+      "caption": "1girl, solo, cute 20-year-old young woman lookout sailor, long wavy sky-blue hair in a high ponytail with a white ribbon, deep blue eyes, small white sailor cap, navy and white sailor-collar jacket with long navy sleeves, white cuffs and gold buttons, yellow neckerchief, upper body from the top of her head down to her waist, both elbows and hands and the whole ponytail fully inside the frame, small even margin around her, puzzled worried frown, head tilted, small sweat drop, lowering brass binoculars from her eyes with one hand, other hand scratching her cheek, both arms and hands naturally connected"
+    }
+  }
+}

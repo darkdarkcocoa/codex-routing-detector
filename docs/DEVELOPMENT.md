@@ -49,7 +49,10 @@ under the SIL Open Font License 1.1; their notices and the license text are in
 The verdict card shows the inspector's mood: a happy smile with a hand on her heart for all good,
 a sharp point with her magnifying glass blazing red for a reroute, a puzzled frown with the glass
 fogged up when something needs a look, and the animated idle loop while idle or checking (the still
-picture when Windows asks for reduced motion). The pictures were drawn with NovelAI Diffusion V5 on
+picture when Windows asks for reduced motion). The first time the live tab is opened the
+lookout leaps in, the two talk, and she takes the inspector's place there (`liveHello`, `takeOver`); from then on
+she shows the session's mood and says a line about it (`buddy` in the live view model). Monitoring or a tab
+change ends the scene at once, and with reduced motion she simply stands there. The pictures were drawn with NovelAI Diffusion V5 on
 a plain white background; `art/prompts/` holds the prompts. `tools/cut_white.py` cuts them out into
 `art/source/` (her mint hair rules out the green key of `tools/key_green.py`, which earlier mascots
 used), `tools/make_idle_loop.py` builds the looping WebP from the main picture and an eyes-closed

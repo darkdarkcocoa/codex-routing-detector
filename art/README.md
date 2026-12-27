@@ -11,7 +11,13 @@ detective.
 | `source/icon.png` | the same picture cut to her face and the glass, for `docs/icon.ico` and the round avatar in the window |
 | `source/mood_ok.png`, `mood_rerouted.png`, `mood_idle.png`, `mood_error.png` | the four moods: a happy smile with a hand on her heart, a sharp point with the glass blazing red, dozing with the glass hugged to her chest, a puzzled frown with the glass fogged up |
 | `source/mascot_anim.webp` | the idle loop (240 px, 12 frames a second, 72 frames); the READMEs show this file |
+| `source/lookout_idle.png`, `lookout_run.png`, `lookout_ok.png`, `lookout_bad.png`, `lookout_warn.png` | the live monitor's lookout: volunteering, watching through her binoculars, saluting, shouting with the lenses blazing red, puzzled |
+| `prompts/lookout.json` | the same for the lookout |
 | `prompts/mint_inspector.json` | the prompts, seeds and settings the pictures were made from |
+
+The lookout joined on 27 December 2026: a sailor with a sky-blue ponytail and brass binoculars who takes
+the inspector's place on the live monitor's card after a short chat with her. She is the second of five candidates, drawn with the
+inspector's own style prompt so that the two look right side by side.
 
 ## How they were made
 
@@ -38,6 +44,17 @@ The tools need Pillow and numpy; `tools/cut_white.py` also needs rembg and scipy
 
    and the same for the other moods. `--clear` names the one pocket of background, beside her right
    ear, that a stray strand of hair walls off.
+   The lookout's pictures are cut the same way. Each is cropped above its ragged lower end, since she
+   leans over the bottom edge of the card, and the top of her cap, whose outline is open, is kept with
+   `--keep`:
+
+   ```
+   python tools/cut_white.py idle_raw.png art/source/lookout_idle.png --max 480 --crop 0,0,1024,884 --keep 359,184,358,163,366,147,380,132,400,121,425,117,445,117,458,121,466,130,480,150,470,175,420,195,380,195 --keep 474,14,492,3,502,0,528,0,528,9,506,12,488,22,478,34
+   python tools/cut_white.py run_raw.png art/source/lookout_run.png --max 480 --crop 0,0,1024,900 --clear 395,490,462,548 --clear 588,500,700,560
+   python tools/cut_white.py ok_raw.png art/source/lookout_ok.png --max 480 --crop 0,0,1024,930
+   python tools/cut_white.py bad_raw.png art/source/lookout_bad.png --max 480 --crop 0,0,1024,975 --clear 600,440,716,512
+   python tools/cut_white.py warn_raw.png art/source/lookout_warn.png --max 480 --crop 0,0,1024,1000
+   ```
 4. **Animation**: `tools/make_idle_loop.py` builds the loop from the cut-out main picture and the
    cut-out eyes-closed picture (full size, before `--max`), with no video model: the eyes come from the
    second picture where the two differ, and slow breathing, one blink, a glint across the magnifying
