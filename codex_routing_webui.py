@@ -90,11 +90,12 @@ UI: Dict[str, Dict[str, str]] = {
         "colKind": "종류", "colRoute": "요청 → 실제 응답", "colStatus": "상태", "colTime": "시각",
         "colId": "응답 ID", "colAgent": "에이전트", "agentMain": "메인", "agentsTitle": "에이전트 지도", "agentSub": "서브 {n}",
         "agentsMain": "메인 {n}", "agentsSub": "서브에이전트 {n}", "agentsSub1": "서브에이전트 1",
-        "agentCount": "응답 {n}개", "agentCount1": "응답 1개", "agentBad": "바꿔치기 {n}개", "routeAsked": "부른 모델", "routeServed": "대답한 모델",
+        "agentCount": "{n}번 대답", "agentCount1": "1번 대답", "agentBad": "바꿔치기 {n}번",
+        "answersHint": "에이전트 하나가 여러 번 대답할 수 있어요",
+        "logFolded": "눌러서 대답을 하나씩 모두 보기", "routeAsked": "부른 모델", "routeServed": "대답한 모델",
         "modeSingle": "모델 하나", "modeSingleHint": "고른 모델이 직접 대답하는지 봐요",
         "modeAgents": "퍼시스턴트 + 서브에이전트", "modeAgentsHint": "생겨난 에이전트마다 어떤 모델인지 봐요",
         "subAgents": "서브에이전트", "agentGhost": "검사하면 나타나요", "agentNever": "생기지 않았어요",
-        "agStatus": "에이전트 {a}개 · 응답 {n}개",
         "agConfirmTitle": "서브에이전트까지 검사해 볼까요?",
         "agConfirm": "**{model}** 모델을 퍼시스턴트 모드로 불러서 서브에이전트 {n}개를 만들어 달라고 할게요. 서로 \"pong\" "
                      "한 마디만 주고받지만 요청이 여러 번 오가서, 모델 하나만 검사할 때보다 **사용량이 몇 배 더 들어요.** "
@@ -133,11 +134,12 @@ UI: Dict[str, Dict[str, str]] = {
         "colKind": "Kind", "colRoute": "Requested → Served by", "colStatus": "Status", "colTime": "Time",
         "colId": "Response id", "colAgent": "Agent", "agentMain": "main", "agentsTitle": "Agent map", "agentSub": "Sub {n}",
         "agentsMain": "{n} main", "agentsSub": "{n} sub-agents", "agentsSub1": "1 sub-agent",
-        "agentCount": "{n} responses", "agentCount1": "1 response", "agentBad": "{n} rerouted", "routeAsked": "Called", "routeServed": "Answered by",
+        "agentCount": "{n} responses", "agentCount1": "1 response", "agentBad": "{n} rerouted",
+        "answersHint": "one agent can answer several times",
+        "logFolded": "click to see every single answer", "routeAsked": "Called", "routeServed": "Answered by",
         "modeSingle": "One model", "modeSingleHint": "Does the model I picked really answer?",
         "modeAgents": "Persistent + sub-agents", "modeAgentsHint": "Which model does each spawned agent get?",
         "subAgents": "sub-agents", "agentGhost": "appears during the check", "agentNever": "never appeared",
-        "agStatus": "agents: {a} · responses: {n}",
         "agConfirmTitle": "Check the sub-agents too?",
         "agConfirm": "I'll call **{model}** in Persistent mode and ask it to spawn {n} sub-agents. They only say \"pong\", but "
                      "that takes several requests, so it uses **a few times more of your quota** than checking one model. "
@@ -423,6 +425,15 @@ body.opening .page > :nth-child(4) { animation-delay: .2s; }
 .card .head { display: flex; align-items: center; gap: 10px; padding: 14px 12px 12px; }
 .card .title { font-size: 15px; font-weight: 800; color: var(--ink); }
 .card .count { font-size: 12px; font-weight: 800; color: var(--accent-ink); background: rgba(139, 123, 255, .16); border-radius: 999px; padding: 2px 9px; }
+.cnthint { font-size: 12px; color: var(--muted); }
+/* the sub-agent check: the map is the answer, the list of single responses unfolds on demand */
+.card .fold { display: flex; align-items: center; gap: 10px; }
+.card .fold .caret { display: none; color: var(--muted); transition: transform .2s ease; }
+.card.foldable .fold { cursor: pointer; }
+.card.foldable .fold .caret { display: inline-block; transform: rotate(90deg); }
+.card.foldable .fold:hover .caret, .card.foldable .fold:hover .cnthint { color: var(--accent-ink); }
+.card.folded .fold .caret { transform: none; }
+.card.folded .cols, .card.folded #c-rows { display: none; }
 .card .btns { margin-left: auto; display: flex; gap: 6px; }
 .cols, .row { display: grid; grid-template-columns: 30px 82px 1fr 110px 92px 190px; align-items: center; gap: 12px; }
 .withagent .cols, .withagent .row { grid-template-columns: 30px 132px 76px 1fr 92px 76px 104px; }
@@ -665,7 +676,7 @@ body.opening .page > :nth-child(4) { animation-delay: .2s; }
 
     <div class="card win" id="c-card">
       <div class="head">
-        <span class="title" id="c-results"></span><span class="count" id="c-count">0</span>
+        <div class="fold" id="c-fold"><span class="caret">&#9656;</span><span class="title" id="c-results"></span><span class="count" id="c-count">0</span><span class="cnthint" id="c-counthint"></span></div>
         <div class="btns">
           <button class="quietbtn" id="btn-copy"></button>
           <button class="quietbtn" id="btn-json"></button>
@@ -711,7 +722,7 @@ body.opening .page > :nth-child(4) { animation-delay: .2s; }
 
     <div class="card win withagent">
       <div class="head">
-        <span class="title" id="l-results"></span><span class="count" id="l-count">0</span>
+        <span class="title" id="l-results"></span><span class="count" id="l-count">0</span><span class="cnthint" id="l-counthint"></span>
         <div class="btns">
           <button class="quietbtn" id="btn-livecopy"></button>
           <button class="quietbtn" id="btn-liveclear"></button>
@@ -751,7 +762,7 @@ const crd = {
   prevRows: { check: -1, live: -1 }, prevTone: { check: null, live: null }, prevLang: null,
   prevPhase: null, prevBrief: { check: null, live: null },
   toastTimer: { check: null, live: null }, toast: { check: null, live: null },
-  guidePending: false,
+  guidePending: false, logOpen: false,
 };
 window.crd = crd;
 
@@ -975,7 +986,11 @@ function render(vm) {
   $("codexpill").title = c.codexTitle || "";
 
   /* check results */
-  $("c-count").textContent = c.rows.length;
+  $("c-count").textContent = agentMode ? c.rowCount : c.rows.length;
+  setCount("c-counthint", agentMode && c.rows.length ? (crd.logOpen ? s.answersHint : s.logFolded) : "");
+  $("c-card").classList.toggle("foldable", agentMode && c.rows.length > 0);
+  $("c-card").classList.toggle("folded", agentMode && !(crd.logOpen && c.rows.length));
+  $("c-card").classList.toggle("hidden", agentMode && !c.rows.length && !c.canCopy);  /* nothing in it yet */
   setRoute("c", agentMode ? [] : c.rows);  /* with several agents the map shows who got what */
   const phaseFlip = crd.prevPhase === "running" && c.phase === "done";  // replay the stagger on completion
   const animFrom = langChanged ? -1 : phaseFlip ? 0 :
@@ -983,7 +998,7 @@ function render(vm) {
   renderRows($("c-rows"), c.rows, animFrom);
   crd.prevPhase = c.phase;
   crd.prevRows.check = c.rows.length;
-  $("c-empty").classList.toggle("hidden", c.rows.length > 0);
+  $("c-empty").classList.toggle("hidden", agentMode || c.rows.length > 0);
   $("c-empty-text").textContent = s.empty;
   $("c-empty-img").src = (c.tone === "warn") ? window.MOOD_ERROR_SRC : window.MOOD_IDLE_SRC;
   $("btn-copy").disabled = !c.canCopy; $("btn-json").disabled = !c.canJson; $("btn-logs").disabled = !c.canLogs;
@@ -1017,7 +1032,8 @@ function render(vm) {
   $("cfgpill").title = l.cfgSource || "";
   $("l-proxy").textContent = l.proxy || "—";
 
-  $("l-count").textContent = l.rows.length;
+  $("l-count").textContent = l.rowCount;
+  setCount("l-counthint", l.map.length ? s.answersHint : "");
   setRoute("l", l.rows);
   const lAnimFrom = langChanged ? -1 : (l.rows.length > Math.max(0, crd.prevRows.live) ? Math.max(0, crd.prevRows.live) : -1);
   $("l-agents").classList.toggle("hidden", !l.map.length);
@@ -1291,6 +1307,11 @@ function wire() {
   $("btn-copy").onclick = () => call(api().copy_report()).then((r) => { if (r) copyText(r.text, "check", r.msg); });
   $("btn-json").onclick = () => call(api().save_json()).then((r) => { if (r) toast("check", r.msg); });
   $("btn-logs").onclick = () => call(api().open_logs());
+  $("c-fold").onclick = () => {
+    if (crd.vm.check.mode !== "agents") return;
+    crd.logOpen = !crd.logOpen;
+    render(crd.vm);
+  };
   $("c-dhead").onclick = () => $("c-details").classList.toggle("open");
   $("l-dhead").onclick = () => $("l-details").classList.toggle("open");
 
@@ -1716,9 +1737,9 @@ class WebApp:
         if test.running:
             if test.cancelled:
                 return self.s("cancelling")
-            if not test.agg.asked:
+            if not test.agg.asked and not test.agg.rows:
                 return self.u("statusPreparing")
-            return self.u("agStatus", a=len(test.agg.asked), n=len(test.agg.rows))
+            return " · ".join(filter(None, [self._map_count(test.agg), self._answers(len(test.agg.rows))]))
         if test.error:
             return self.s("failed")
         if test.verdict() == "CANCELLED":
@@ -1735,6 +1756,7 @@ class WebApp:
             "tone": tone, "chip": chip, "head": head, "brief": brief, "status": self._agents_status_line(),
             "rows": self._live_rows(test.agg) if test is not None else [], "map": self._check_map(),
             "mapCount": self._map_count(test.agg) if test is not None else "",
+            "rowCount": self._answers(len(test.agg.rows) if test is not None else 0),
             "details": self._agents_details(), "canCheck": not running and not self.updating,
             "canCopy": test is not None and not running, "canJson": False, "canLogs": False,
             "model": self.agent_model, "effort": live.AGENT_TEST_EFFORT, "efforts": [live.AGENT_TEST_EFFORT],
@@ -1887,6 +1909,10 @@ class WebApp:
                 names[a.agent] = f"{self.u('agentSub', n=n)} · {(short or {}).get(a.agent) or names[a.agent]}"
         return names
 
+    def _answers(self, n: int) -> str:
+        """How often a model answered, worded so that it cannot be taken for a number of agents."""
+        return self.u("agentCount1") if n == 1 else self.u("agentCount", n=n)
+
     def _map_count(self, agg: "live.LiveAggregator") -> str:
         """How many agents there are, e.g. "1 main + 2 sub-agents"; empty before the first one."""
         agents = [a.agent for a in agg.agents(always=True) if a.agent]
@@ -1914,7 +1940,7 @@ class WebApp:
             nodes[a.agent] = {
                 "id": a.agent or "-", "name": "", "sub": sub, "tone": tone,
                 "requested": ", ".join(a.requested), "served": [{"model": m, "other": m in a.others} for m in a.served],
-                "count": self.u("agentCount1") if a.responses == 1 else self.u("agentCount", n=a.responses),
+                "count": self._answers(a.responses),
                 "bad": self.u("agentBad", n=a.rerouted) if a.rerouted else "", "kids": []}
             (nodes[parent]["kids"] if parent else roots).append(nodes[a.agent])
         for agent, name in self._agent_names(agg, short).items():
@@ -1942,7 +1968,7 @@ class WebApp:
             "on": running, "tone": tone, "chip": chip, "head": head, "brief": brief,
             "status": self._live_status_line(),
             "rows": self._live_rows(self.agg), "map": self._agent_map(self.agg, running),
-            "mapCount": self._map_count(self.agg), "notes": "\n".join(self.live_lines),
+            "mapCount": self._map_count(self.agg), "rowCount": self._answers(len(self.agg.rows)), "notes": "\n".join(self.live_lines),
             "cfgModel": model or self.s("live_cfg_none"), "cfgEffort": effort or self.s("live_cfg_none"),
             "cfgSource": src,
             "folder": cmc.display_path(self.live_dir), "folderFull": self.live_dir,

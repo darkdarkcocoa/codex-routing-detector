@@ -115,10 +115,10 @@ VERDICT: Dict[str, Dict[str, str]] = {
                        "모델로 대답하는지 아래 지도에 그려 드릴게요.",
         "agRunBrief": "에이전트가 나타나면 아래 지도에 가지가 하나씩 뻗어요. 선이 반짝이면 대답을 기다리는 중이에요...",
         "agOkHead": "에이전트 모두 정상이에요",
-        "agOkBrief": "메인과 서브에이전트 {n}개 모두 요청한 모델이 직접 대답했어요. (응답 {total}개)",
+        "agOkBrief": "메인과 서브에이전트 {n}개 모두 요청한 모델이 직접 대답했어요. (모두 합쳐 {total}번 대답)",
         "agOkOther": "Codex가 서브에이전트에 **{models}** 모델을 골라 줬는데, 고른 그대로 대답했으니 바꿔치기는 아니에요.",
         "agBadBrief": "**{agents}** 에이전트가 **{requested}** 모델을 불렀는데, 실제로는 **{served}** 모델이 대답했어요! "
-                      "(전체 응답 {total}개 중 {bad}개)",
+                      "(대답 {total}번 중 {bad}번)",
         "agNoneHead": "서브에이전트가 생기지 않았어요",
         "agNoneBrief": "메인은 요청한 모델이 대답했지만, 이번에는 서브에이전트를 만들지 않아서 그쪽은 확인하지 못했어요. "
                        "**다시 검사**를 눌러 주세요.",
@@ -164,7 +164,7 @@ VERDICT: Dict[str, Dict[str, str]] = {
                        "answers each of them on the map below.",
         "agRunBrief": "Every agent that appears grows a branch on the map below. A glowing line is waiting for its answer...",
         "agOkHead": "Every agent is fine",
-        "agOkBrief": "The main agent and all {n} sub-agents were answered by the model they asked for. ({total} responses)",
+        "agOkBrief": "The main agent and all {n} sub-agents were answered by the model they asked for. ({total} responses in all)",
         "agOkOther": "Codex picked **{models}** for a sub-agent and that is what answered, so it's not a switcheroo.",
         "agBadBrief": "**{agents}** called **{requested}**, but **{served}** answered instead! ({bad} of {total} responses)",
         "agNoneHead": "No sub-agent appeared",
@@ -209,6 +209,8 @@ HELP: Dict[str, dict] = {
                 "모드로 부르고 서브에이전트 2개를 만들어 달라고 해요.",
                 "에이전트가 생길 때마다 **에이전트 지도**에 가지가 뻗어요. 파랗게 반짝이면 기다리는 중, 초록이면 정상, "
                 "빨강이면 바꿔치기예요. 라이브 모니터에서도 서브에이전트가 생기면 같은 지도가 나와요.",
+                "지도 아래 **응답 기록**은 접혀 있어요. 누르면 대답을 하나씩 모두 볼 수 있어요. 메인은 서브에이전트를 만들고 "
+                "기다리는 동안 여러 번 대답해서, 줄 수가 에이전트 수보다 많아요.",
                 "만들지 말지는 모델이 정해서 서브에이전트가 안 생길 때도 있어요. 그때는 정상이 아니라 **확인 필요**로 "
                 "알려 드려요.",
                 "모델 하나만 검사할 때보다 사용량이 몇 배 더 들어요. 이 검사는 로그 파일을 남기지 않아서 JSON 저장과 "
@@ -363,6 +365,8 @@ HELP: Dict[str, dict] = {
                 "Persistent mode and asked to spawn two sub-agents.",
                 "Every agent that appears grows a branch on the **Agent map**. A glowing blue line is waiting, green is "
                 "fine and red is a switcheroo. The live monitor draws the same map when sub-agents appear.",
+                "**Responses** under the map is folded; click it to see every single answer. The main agent answers "
+                "several times while it spawns and waits, so there are more lines than agents.",
                 "The model decides whether to spawn them, so sometimes none appear. That shows as **Needs a look**, "
                 "never as fine.",
                 "It uses a few times more quota than checking one model. It writes no log files, so Save JSON and Log "

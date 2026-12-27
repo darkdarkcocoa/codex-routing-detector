@@ -232,7 +232,7 @@ class LiveFlow(WebUiBase):
         self.assertIn("Codex called gpt-6.3-astra, but 1 of 3 responses came from gpt-5.6-luna", plain(vm["live"]["brief"]))
         self.app.set_lang("ko")
         live_vm = self.app.build_vm()["live"]
-        self.assertEqual((live_vm["rows"][0]["agent"], flat(live_vm["map"])[2]["bad"]), ("메인", "바꿔치기 1개"))
+        self.assertEqual((live_vm["rows"][0]["agent"], flat(live_vm["map"])[2]["bad"]), ("메인", "바꿔치기 1번"))
         self.app.stop_live()
         self.app.clear_live()
         self.assertEqual(self.app.build_vm()["live"]["map"], [])
@@ -396,7 +396,11 @@ class AgentCheck(WebUiBase):
         c = self.check(("first", "gpt-6.3-astra"), ("second", "gpt-6.3-astra"))
         self.assertEqual((c["tone"], c["head"]), ("ok", self.app.v("agOkHead")))
         self.assertEqual([(n["name"], n["tone"]) for n in flat(c["map"])], [("main", "ok"), ("Sub 1 · first", "ok"), ("Sub 2 · second", "ok")])
-        self.assertEqual(c["mapCount"], "1 main + 2 sub-agents")
+        self.assertEqual((c["mapCount"], c["rowCount"]), ("1 main + 2 sub-agents", "4 responses"))
+        self.app.set_lang("ko")  # agents and answers are counted in different words
+        ko = self.app.build_vm()["check"]
+        self.assertEqual((ko["mapCount"], ko["rowCount"], ko["map"][0]["count"]), ("메인 1 + 서브에이전트 2", "4번 대답", "2번 대답"))
+        self.app.set_lang("en")
         self.assertEqual([r["agent"] for r in c["rows"]], ["main", "Sub 1 · first", "Sub 2 · second", "main"])
         self.assertEqual(len(c["rows"]), 4)
         self.assertIn("all 2 sub-agents", c["brief"])
@@ -809,6 +813,33 @@ class MascotPictures(WebUiBase):
             text = (root / readme).read_text(encoding="utf-8")
             self.assertIn('src="art/source/mascot_anim.webp"', text)
             self.assertIn('srcset="docs/mascot.png"', text)
+
+    @unittest.skipUnless(os.path.exists(EDGE) and crp.have_crypto(), "needs Microsoft Edge and cryptography")
+    def test_sub_agent_check_keeps_the_single_responses_folded(self):
+        # eight similar lines looked like eight agents; the map is the answer, the list only opens on a click
+        data = self.app.init()
+        self.app.agent_model, self.app.fake_step = "gpt-6.3-astra", 0.01
+        single = self.app.build_vm()
+        self.app.set_option("mode", "agents")
+        idle = self.app.build_vm()
+        self.app.start_check(confirm=False)
+        done = self.wait_vm(lambda v: v["check"]["phase"] == "done", 15)
+        after = ("const seen = () => ['c-card', 'c-rows', 'c-empty', 'c-mapcard'].map((id) => "
+                 "document.getElementById(id).offsetHeight ? 1 : 0).join('');"
+                 "const got = []; const click = () => document.getElementById('c-fold').click();"
+                 f"render({json.dumps(single)}); got.push(seen()); render({json.dumps(idle)}); got.push(seen());"
+                 f"render({json.dumps(done)}); got.push(seen()); click(); got.push(seen()); click(); got.push(seen());"
+                 "document.title = 'SEEN:' + got.join('_');")
+        with tempfile.TemporaryDirectory() as tmp:
+            page = pathlib.Path(tmp) / "page.html"
+            page.write_text(webui.preview_page(dict(data, vm=single, showGuide=False), after), encoding="utf-8")
+            out = subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--virtual-time-budget=5000",
+                                  f"--user-data-dir={pathlib.Path(tmp) / 'edge'}", "--dump-dom", page.as_uri()],
+                                 capture_output=True, timeout=90).stdout.decode("utf-8", "replace")
+        found = re.search(r"<title>SEEN:([01_]+)</title>", out)
+        self.assertIsNotNone(found, "the page did not render")
+        # card, rows, empty note, map:  one model | before | finished | opened | folded again
+        self.assertEqual(found.group(1).split("_"), ["1010", "0001", "1001", "1101", "1001"])
 
     def card_picture(self, tone=None, reduce_motion=False):
         """Which picture the check card shows, from the real page in headless Edge."""
