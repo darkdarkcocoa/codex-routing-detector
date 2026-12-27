@@ -63,9 +63,13 @@ You just need Codex (CLI or Desktop) signed in with ChatGPT. The live monitor ne
 2. Press **Check** and wait about half a minute.
 3. Read the card: the model you **called** sits next to the model that **answered**. 🎉
 
+Using sub-agents? Pick **Persistent + sub-agents** at the top of the Check tab. It asks Codex for two
+sub-agents in Persistent mode and draws a map of which model answered each one. It costs a few
+times more than a normal check.
+
 Want to keep watching while you work? Open **Live monitor** and press **Start monitoring**. A
 Codex window opens, and every reply shows up as a new line. If Codex spawns sub-agents, the
-**Agent** column names them and a summary shows the models each one got.
+**Agent** column names them and the same map shows the models each one got.
 
 ![Live monitor tab during a session](docs/screenshot-live.png)
 

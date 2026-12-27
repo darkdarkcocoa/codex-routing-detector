@@ -111,6 +111,17 @@ VERDICT: Dict[str, Dict[str, str]] = {
         "fatalHead": "검사를 시작하지 못했어요",
         "fatalBrief": "앗! 무엇이 문제였는지 아래 상세 정보에 적어 뒀어요.",
         "cancelledBrief": "검사를 중간에 취소했어요. 준비되면 **다시 검사**를 눌러 주세요.",
+        "agIdleBrief": "**{model}** 모델을 퍼시스턴트 모드로 부르고 서브에이전트 {n}개를 만들어 달라고 할게요. 누가 어떤 "
+                       "모델로 대답하는지 아래 지도에 그려 드릴게요.",
+        "agRunBrief": "에이전트가 나타나면 아래 지도에 가지가 하나씩 뻗어요. 선이 반짝이면 대답을 기다리는 중이에요...",
+        "agOkHead": "에이전트 모두 정상이에요",
+        "agOkBrief": "메인과 서브에이전트 {n}개 모두 요청한 모델이 직접 대답했어요. (응답 {total}개)",
+        "agOkOther": "Codex가 서브에이전트에 **{models}** 모델을 골라 줬는데, 고른 그대로 대답했으니 바꿔치기는 아니에요.",
+        "agBadBrief": "**{agents}** 에이전트가 **{requested}** 모델을 불렀는데, 실제로는 **{served}** 모델이 대답했어요! "
+                      "(전체 응답 {total}개 중 {bad}개)",
+        "agNoneHead": "서브에이전트가 생기지 않았어요",
+        "agNoneBrief": "메인은 요청한 모델이 대답했지만, 이번에는 서브에이전트를 만들지 않아서 그쪽은 확인하지 못했어요. "
+                       "**다시 검사**를 눌러 주세요.",
         "liveIdleHead": "모니터가 쉬고 있어요",
         "liveIdleBrief": "모니터링 시작을 누르면 Codex CLI 창이 열려요. 거기서 요청할 때마다 실제로 대답한 모델을 "
                          "여기에 한 줄씩 적어 드릴게요. (Codex 데스크톱 앱은 아직 지켜볼 수 없어요)",
@@ -149,6 +160,16 @@ VERDICT: Dict[str, Dict[str, str]] = {
         "fatalHead": "The check couldn't start",
         "fatalBrief": "Oops! What went wrong is in Details below.",
         "cancelledBrief": "The check was cancelled partway. Press **Check again** whenever you're ready.",
+        "agIdleBrief": "I'll call **{model}** in Persistent mode, ask it to spawn {n} sub-agents, and draw which model "
+                       "answers each of them on the map below.",
+        "agRunBrief": "Every agent that appears grows a branch on the map below. A glowing line is waiting for its answer...",
+        "agOkHead": "Every agent is fine",
+        "agOkBrief": "The main agent and all {n} sub-agents were answered by the model they asked for. ({total} responses)",
+        "agOkOther": "Codex picked **{models}** for a sub-agent and that is what answered, so it's not a switcheroo.",
+        "agBadBrief": "**{agents}** called **{requested}**, but **{served}** answered instead! ({bad} of {total} responses)",
+        "agNoneHead": "No sub-agent appeared",
+        "agNoneBrief": "The main agent got the model it asked for, but it spawned no sub-agents this time, so there was "
+                       "nothing to check there. Press **Check again**.",
         "liveIdleHead": "The monitor is resting",
         "liveIdleBrief": "Press Start monitoring and a Codex CLI window opens. Every time it makes a request, I'll "
                          "add a line here with the model that really answered. (The Codex desktop app can't be "
@@ -182,6 +203,16 @@ HELP: Dict[str, dict] = {
                 "부탁이에요.",
                 "30초쯤 지나면 맨 위 카드가 결과를 알려 줘요. 아래 **응답 기록**에는 요청한 모델과 실제로 대답한 "
                 "모델이 나란히 적혀요.",
+            ]},
+            {"icon": "🌿", "title": "퍼시스턴트 + 서브에이전트 검사", "items": [
+                "검사 탭 맨 위에서 **퍼시스턴트 + 서브에이전트**를 고르고 **검사하기**를 누르면, Codex를 퍼시스턴트 "
+                "모드로 부르고 서브에이전트 2개를 만들어 달라고 해요.",
+                "에이전트가 생길 때마다 **에이전트 지도**에 가지가 뻗어요. 파랗게 반짝이면 기다리는 중, 초록이면 정상, "
+                "빨강이면 바꿔치기예요. 라이브 모니터에서도 서브에이전트가 생기면 같은 지도가 나와요.",
+                "만들지 말지는 모델이 정해서 서브에이전트가 안 생길 때도 있어요. 그때는 정상이 아니라 **확인 필요**로 "
+                "알려 드려요.",
+                "모델 하나만 검사할 때보다 사용량이 몇 배 더 들어요. 이 검사는 로그 파일을 남기지 않아서 JSON 저장과 "
+                "로그 폴더는 쓸 수 없어요.",
             ]},
             {"icon": "🎨", "title": "카드 색으로 결과 읽기", "items": [
                 {"chip": "바꿔치기", "tone": "bad", "text": "요청한 모델이 아닌 다른 모델이 대답했어요."},
@@ -288,8 +319,8 @@ HELP: Dict[str, dict] = {
                  "text": "Codex CLI 창이 새로 열려요. 그 창에서 평소처럼 작업하면 돼요."},
                 {"icon": "🔍", "title": "대답한 모델을 한 줄씩 적어요",
                  "text": "Codex가 모델을 부를 때마다 실제로 누가 대답했는지 확인해서, 요청한 모델과 대답한 모델을 "
-                         "한 줄에 나란히 적어요. 판정은 줄 색으로 보여 줘요. 서브에이전트가 생기면 이름을 붙이고 "
-                         "표 위에 따로 모아 줘요."},
+                         "한 줄에 나란히 적어요. 판정은 줄 색으로 보여 줘요. 서브에이전트가 생기면 표 위 지도에 "
+                         "가지를 그려 줘요."},
                 {"icon": "🚦", "title": "초록은 정상, 빨강은 바꿔치기",
                  "text": "초록이면 고른 모델이 대답한 거고, 빨강이면 몰래 다른 모델로 넘어간 거예요. 주황이면 서버 "
                          "오류처럼 한 번 확인해 볼 일이 생긴 거예요."},
@@ -326,6 +357,16 @@ HELP: Dict[str, dict] = {
                 "Press **Check** and I'll send Codex one tiny prompt, asking it to reply with just \"pong\".",
                 "About 30 seconds later the big card at the top tells you the result. The **Responses** list "
                 "below shows the model you asked for next to the one that really answered.",
+            ]},
+            {"icon": "🌿", "title": "The Persistent + sub-agents check", "items": [
+                "Pick **Persistent + sub-agents** at the top of the Check tab and press **Check**: Codex is called in "
+                "Persistent mode and asked to spawn two sub-agents.",
+                "Every agent that appears grows a branch on the **Agent map**. A glowing blue line is waiting, green is "
+                "fine and red is a switcheroo. The live monitor draws the same map when sub-agents appear.",
+                "The model decides whether to spawn them, so sometimes none appear. That shows as **Needs a look**, "
+                "never as fine.",
+                "It uses a few times more quota than checking one model. It writes no log files, so Save JSON and Log "
+                "folder are not available for it.",
             ]},
             {"icon": "🎨", "title": "Reading the card colors", "items": [
                 {"chip": "Rerouted", "tone": "bad", "text": "A different model answered instead of the one you "
@@ -440,7 +481,7 @@ HELP: Dict[str, dict] = {
                 {"icon": "🔍", "title": "One line per answer",
                  "text": "Every time Codex calls a model, I check which one really answered and add a line with the "
                          "model Codex asked for next to the one that answered. The line's color shows the verdict. "
-                         "Sub-agents are named, with a summary above the table."},
+                         "Sub-agents grow branches on a map above the table."},
                 {"icon": "🚦", "title": "Green is good, red is a switcheroo",
                  "text": "Green means the model you chose answered. Red means it was quietly swapped for another "
                          "one. Amber means something needs a look, like a server error."},

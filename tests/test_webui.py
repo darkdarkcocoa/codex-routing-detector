@@ -30,6 +30,11 @@ def msg(direction: str, obj: dict, conn: int = 1) -> crp.WsMessage:
     return crp.WsMessage(direction, json.dumps(obj), time.time(), conn)
 
 
+def flat(nodes):
+    """Every agent on the map, parents before their children."""
+    return [x for n in nodes for x in [n] + flat(n["kids"])]
+
+
 class WebUiBase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -188,6 +193,19 @@ class LiveFlow(WebUiBase):
         for m in messages:
             self.app.monitor.events.put(("message", m))
 
+    def test_map_puts_nested_agents_under_their_parent(self):
+        self.start()
+        for conn, agent in enumerate(("/root", "/root/a", "/root/a/b", "/root/x/y"), 1):
+            self.feed(msg("c2s", {"type": "response.create", "model": "gpt-6.3-astra", "client_metadata": {
+                "x-codex-turn-metadata": json.dumps({"agent_name": agent})}}, conn))
+        vm = self.wait_vm(lambda v: len(flat(v["live"]["map"])) == 4)
+        root = vm["live"]["map"][0]
+        self.assertEqual([k["name"] for k in root["kids"]], ["Sub 1 · a", "Sub 3 · x/y"])
+        self.assertEqual([k["name"] for k in root["kids"][0]["kids"]], ["Sub 2 · b"])
+        self.assertEqual({n["tone"] for n in flat(vm["live"]["map"])}, {"wait"})
+        self.app.stop_live()  # nobody waits for an answer any more
+        self.assertEqual({n["tone"] for n in flat(self.app.build_vm()["live"]["map"])}, {"warn"})
+
     def test_sub_agents_have_a_name_and_a_summary(self):
         def ask(agent, model, conn):
             return msg("c2s", {"type": "response.create", "model": model, "input": [{"role": "user"}],
@@ -199,25 +217,25 @@ class LiveFlow(WebUiBase):
         self.start()
         self.feed(ask("/root", "gpt-6.3-astra", 1), done("a", "gpt-6.3-astra", 1))
         vm = self.wait_vm(lambda v: len(v["live"]["rows"]) == 1)
-        self.assertEqual((vm["live"]["rows"][0]["agent"], vm["live"]["agents"]), ("main", []))
+        self.assertEqual((vm["live"]["rows"][0]["agent"], vm["live"]["map"]), ("main", []))
         self.feed(ask("/root/tests", "gpt-6-luna", 2), done("b", "gpt-6-luna", 2),
                   ask("/root/docs", "gpt-6.3-astra", 3), done("c", "gpt-5.6-luna", 3))
         vm = self.wait_vm(lambda v: len(v["live"]["rows"]) == 3)
         self.assertEqual([(r["agent"], r["sub"]) for r in vm["live"]["rows"]],
-                         [("main", False), ("tests", True), ("docs", True)])
-        self.assertEqual([(a["agent"], a["requested"], [(m["model"], m["other"]) for m in a["served"]], a["count"], a["bad"], a["tone"])
-                          for a in vm["live"]["agents"]], [
+                         [("main", False), ("Sub 1 · tests", True), ("Sub 2 · docs", True)])
+        self.assertEqual([(a["name"], a["requested"], [(m["model"], m["other"]) for m in a["served"]], a["count"], a["bad"], a["tone"])
+                          for a in flat(vm["live"]["map"])], [
             ("main", "gpt-6.3-astra", [("gpt-6.3-astra", False)], "1 response", "", "ok"),
-            ("tests", "gpt-6-luna", [("gpt-6-luna", False)], "1 response", "", "ok"),
-            ("docs", "gpt-6.3-astra", [("gpt-5.6-luna", True)], "1 response", "1 rerouted", "bad")])
+            ("Sub 1 · tests", "gpt-6-luna", [("gpt-6-luna", False)], "1 response", "", "ok"),
+            ("Sub 2 · docs", "gpt-6.3-astra", [("gpt-5.6-luna", True)], "1 response", "1 rerouted", "bad")])
         # the card names the model that was swapped, not the one the other sub-agent asked for and got
         self.assertIn("Codex called gpt-6.3-astra, but 1 of 3 responses came from gpt-5.6-luna", plain(vm["live"]["brief"]))
         self.app.set_lang("ko")
         live_vm = self.app.build_vm()["live"]
-        self.assertEqual((live_vm["rows"][0]["agent"], live_vm["agents"][2]["bad"]), ("메인", "바꿔치기 1개"))
+        self.assertEqual((live_vm["rows"][0]["agent"], flat(live_vm["map"])[2]["bad"]), ("메인", "바꿔치기 1개"))
         self.app.stop_live()
         self.app.clear_live()
-        self.assertEqual(self.app.build_vm()["live"]["agents"], [])
+        self.assertEqual(self.app.build_vm()["live"]["map"], [])
 
     def test_live_rows_summary_stop_and_clear(self):
         self.start()
@@ -349,6 +367,100 @@ class FakeWindow:
 
     def destroy(self):
         self.destroyed = True
+
+
+@unittest.skipUnless(crp.have_crypto(), "cryptography not installed")
+class AgentCheck(WebUiBase):
+    def setUp(self):
+        super().setUp()
+        self.app.agent_model = "gpt-6.3-astra"  # not whatever this machine's catalog says
+        self.app.fake_step = 0.01
+        self.app.set_option("mode", "agents")
+
+    def check(self, *agents):
+        self.app.fake_agents = list(agents)
+        self.app.start_check(confirm=False)
+        c = self.app.build_vm()["check"]
+        self.assertEqual((c["phase"], c["tone"], c["canCheck"]), ("running", "running", False))
+        return self.wait_vm(lambda v: v["check"]["phase"] == "done", 15)["check"]
+
+    def test_idle_map_shows_what_will_happen(self):
+        c = self.app.build_vm()["check"]
+        self.assertEqual((c["mode"], c["effort"], c["model"], c["tone"]), ("agents", "persistent", "gpt-6.3-astra", "idle"))
+        self.assertEqual([(n["name"], n["tone"]) for n in flat(c["map"])], [("main", "ghost"), ("Sub 1", "ghost"), ("Sub 2", "ghost")])
+        self.assertEqual(c["mapCount"], "")
+        self.app.set_option("mode", "single")
+        self.assertEqual(self.app.build_vm()["check"]["map"], [])
+
+    def test_all_fine(self):
+        c = self.check(("first", "gpt-6.3-astra"), ("second", "gpt-6.3-astra"))
+        self.assertEqual((c["tone"], c["head"]), ("ok", self.app.v("agOkHead")))
+        self.assertEqual([(n["name"], n["tone"]) for n in flat(c["map"])], [("main", "ok"), ("Sub 1 · first", "ok"), ("Sub 2 · second", "ok")])
+        self.assertEqual(c["mapCount"], "1 main + 2 sub-agents")
+        self.assertEqual([r["agent"] for r in c["rows"]], ["main", "Sub 1 · first", "Sub 2 · second", "main"])
+        self.assertEqual(len(c["rows"]), 4)
+        self.assertIn("all 2 sub-agents", c["brief"])
+        self.assertIn("sub-agent test", self.app.copy_report()["text"])
+        self.assertFalse(c["canJson"] or c["canLogs"])
+
+    def test_rerouted_sub_agent(self):
+        c = self.check(("first", "gpt-6.3-astra"), ("second", "gpt-5.6-luna"))
+        self.assertEqual((c["tone"], c["head"]), ("bad", self.app.u("badHead")))
+        self.assertIn("Sub 2 · second called gpt-6.3-astra, but gpt-5.6-luna answered instead! (1 of 4", plain(c["brief"]))
+        self.assertEqual([n["tone"] for n in flat(c["map"])], ["ok", "ok", "bad"])
+        self.app.set_option("mode", "single")  # the other mode has its own result
+        self.assertEqual(self.app.build_vm()["check"]["phase"], "idle")
+
+    def test_no_sub_agent_is_not_ok(self):
+        c = self.check()
+        self.assertEqual((c["tone"], c["head"], c["mapCount"]), ("warn", self.app.v("agNoneHead"), "1 main"))
+        self.assertEqual([(n["tone"], n["count"]) for n in flat(c["map"])[1:]], [("ghost", "never appeared")] * 2)
+
+    def test_cancel_and_mode_lock_while_running(self):
+        self.app.fake_step = 5
+        self.app.start_check(confirm=False)
+        self.app.set_option("mode", "single")
+        self.assertEqual(self.app.mode, "agents")
+        self.app.cancel_check()
+        c = self.wait_vm(lambda v: v["check"]["phase"] == "done")["check"]
+        self.assertEqual((c["tone"], c["head"]), ("idle", self.app.u("cancelledHead")))
+        self.wait_vm(lambda v: self.app.worker is None)
+
+    def test_dialog_warns_about_the_cost_and_is_remembered_apart(self):
+        app = webui.WebApp(lang="ko", fake=True, update_check=False, confirm=True)
+        app.fake_step = 0.01
+        try:
+            app.set_option("mode", "agents")
+            ask = app.request_check()
+            self.assertIn("몇 배", ask["body"])
+            self.assertIn("127.0.0.1", ask["body"])
+            self.assertIsNone(app.worker)
+            app.run_check_confirmed(skip=True)
+            self.assertTrue(app.settings.get("skip_confirm_agents"))
+            self.assertFalse(app.settings.get("skip_confirm"))
+            app.set_option("mode", "single")
+        finally:
+            app.shutdown()
+
+    def test_missing_codex_is_explained(self):
+        orig, cmc.find_codex = cmc.find_codex, lambda explicit: (None, "nowhere")
+        try:
+            self.app.start_check(confirm=False)
+        finally:
+            cmc.find_codex = orig
+        c = self.app.build_vm()["check"]
+        self.assertEqual((c["tone"], c["head"]), ("warn", self.app.v("fatalHead")))
+        self.assertIn("codex binary not found", c["details"])
+
+    def test_model_comes_from_the_catalog(self):
+        orig = webui.catalog_efforts
+        try:
+            webui.catalog_efforts = lambda excluded=(): {"a": ["low"], "b": ["persistent"], "c": ["persistent"]}
+            self.assertEqual([webui.persistent_model(m) for m in ("c", "a", None)], ["c", "b", "b"])
+            webui.catalog_efforts = lambda excluded=(): {}
+            self.assertEqual(webui.persistent_model("x"), "gpt-6.3-astra")
+        finally:
+            webui.catalog_efforts = orig
 
 
 class Regressions(WebUiBase):

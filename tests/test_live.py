@@ -543,6 +543,89 @@ class AgentTests(unittest.TestCase):
         self.assertEqual((agg.rows[0].agent, agg.agents()[0].overall), ("/root/busy", "ERROR"))
 
 
+class AgentTestRuns(unittest.TestCase):
+    """AgentTest.run() with a stand-in Codex process that sends made-up messages."""
+
+    def run_test(self, *steps, rc=0, finish=True, **kw):
+        proc = FakeProc()
+        self.seen = {}
+
+        def launcher(cmd, env, cwd):
+            self.seen.update(cmd=cmd, env=env, cwd=cwd, empty=not os.listdir(cwd))
+
+            def play():
+                for direction, obj, conn in steps:
+                    test.monitor.events.put(("message", msg(direction, obj, conn)))
+                if finish:
+                    proc.finish(rc)
+            threading.Thread(target=play, daemon=True).start()
+            return proc
+
+        test = live.AgentTest(["codex-fake"], "gpt-6.3-astra", launcher=launcher, **kw)
+        orig, cmc.kill_tree = cmc.kill_tree, lambda p: setattr(p, "killed", True)
+        try:
+            if not finish:
+                threading.Timer(0.5, test.cancel).start() if "timeout" not in kw else None
+            test.run()
+        finally:
+            cmc.kill_tree = orig
+        self.assertFalse(test.running)
+        self.assertFalse(os.path.exists(self.seen["cwd"]))  # its folder is gone
+        self.assertIsNone(test.monitor.proxy)
+        self.proc = proc
+        return test
+
+    MAIN = (("c2s", request("gpt-6.3-astra"), 1), ("s2c", answer("m", "gpt-6.3-astra"), 1))
+
+    def sub(self, name, conn, served="gpt-6.3-astra"):
+        return (("c2s", request("gpt-6.3-astra", "/root/" + name), conn), ("s2c", answer(name, served), conn))
+
+    @unittest.skipUnless(crp.have_crypto(), "cryptography not installed")
+    def test_command_and_verdicts(self):
+        test = self.run_test(*self.MAIN, *self.sub("first", 2), *self.sub("second", 3))
+        cmd = self.seen["cmd"]
+        self.assertEqual(cmd[:2], ["codex-fake", "exec"])
+        for part in ("--ephemeral", 'model="gpt-6.3-astra"', 'model_reasoning_effort="persistent"', "read-only"):
+            self.assertIn(part, cmd)
+        self.assertEqual(cmd[-1], live.AGENT_TEST_PROMPT)
+        self.assertTrue(self.seen["empty"])
+        self.assertIn("HTTPS_PROXY", self.seen["env"])
+        self.assertEqual((test.verdict(), len(test.sub_agents()), test.exit_code), ("OK", 2, 0))
+        self.assertIn("sub-agent test: gpt-6.3-astra, effort persistent, OK", test.report())
+
+        test = self.run_test(*self.MAIN, *self.sub("first", 2), *self.sub("second", 3, "gpt-5.6-luna"))
+        self.assertEqual(test.verdict(), "REROUTED")
+
+    @unittest.skipUnless(crp.have_crypto(), "cryptography not installed")
+    def test_unproven_sub_agents_are_never_ok(self):
+        self.assertEqual(self.run_test(*self.MAIN).verdict(), "NO_AGENTS")
+        self.assertEqual(self.run_test(rc=1).verdict(), "NO_DATA")
+        # one sub-agent was asked but never answered to the end
+        test = self.run_test(*self.MAIN, *self.sub("first", 2), ("c2s", request("gpt-6.3-astra", "/root/second"), 3))
+        self.assertEqual((test.verdict(), [a.waiting for a in test.sub_agents()]), ("ERROR", [False, True]))
+
+    @unittest.skipUnless(crp.have_crypto(), "cryptography not installed")
+    def test_cancel_and_timeout_stop_codex(self):
+        test = self.run_test(*self.MAIN, finish=False)
+        self.assertEqual((test.verdict(), self.proc.killed), ("CANCELLED", True))
+        test = self.run_test(*self.MAIN, *self.sub("first", 2), finish=False, timeout=0.5)
+        self.assertEqual((test.timed_out, test.verdict(), self.proc.killed), (True, "OK", True))
+        self.assertIn("stopped after", test.notes[-1])
+        test = self.run_test(*self.MAIN, *self.sub("first", 2, "gpt-5.6-luna"), finish=False)
+        self.assertEqual(test.verdict(), "REROUTED")  # what was found before the cancel is kept
+
+    def test_an_agent_waits_until_its_latest_request_is_answered(self):
+        agg = live.LiveAggregator()
+        agg.feed(msg("c2s", request("gpt-6.3-astra"), 1))
+        self.assertEqual([(a.agent, a.requested, a.responses, a.waiting) for a in agg.agents(always=True)],
+                         [("/root", ["gpt-6.3-astra"], 0, True)])
+        agg.feed(msg("s2c", answer("a", "gpt-6.3-astra", "in_progress"), 1))
+        self.assertTrue(agg.agents(always=True)[0].waiting)
+        agg.feed(msg("c2s", request("gpt-6.3-astra"), 4))  # asked again on a new connection
+        agg.feed(msg("s2c", answer("b", "gpt-6.3-astra"), 4))
+        self.assertFalse(agg.agents(always=True)[0].waiting)
+
+
 # ------------------------------------------------------------------ session control
 class FakeProc:
     def __init__(self) -> None:

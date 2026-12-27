@@ -11,6 +11,7 @@ not available.
 Flags: --lang ko|en starts in that language. Development-only flags:
   --fake          feed the bundled fixture runs instead of launching codex (no quota, no network)
   --auto-check    press Check as soon as the window is up
+  --mode agents   open the check tab on the persistent + sub-agents check
   --auto-live     start the live monitor as soon as the window is up
   --fake-live     with --fake: feed made-up live responses (screenshots)
   --exit-after S  close the window S seconds after a check finished (or failed to start)
@@ -44,9 +45,18 @@ EFFORTS = tkgui.EFFORTS  # offered for a model the catalog does not describe
 PROBE_EXCLUDED_EFFORTS = {"ultra", "persistent"}
 
 
-def catalog_efforts() -> Dict[str, List[str]]:
+def persistent_model(config_model: Optional[str]) -> str:
+    """The model for the sub-agent check: the configured one if it has the `persistent` effort, else the
+    first one in Codex's catalog that does."""
+    able = [m for m, levels in catalog_efforts(excluded=()).items() if live.AGENT_TEST_EFFORT in levels]
+    if config_model in able:
+        return str(config_model)
+    return able[0] if able else live.AGENT_TEST_MODEL
+
+
+def catalog_efforts(excluded=PROBE_EXCLUDED_EFFORTS) -> Dict[str, List[str]]:
     """Reasoning efforts each model supports, from Codex's own catalog cache (models_cache.json),
-    without the ones a probe should never use. Empty when the cache is missing or unreadable."""
+    without the ones a one-model check should never use. Empty when the cache is missing or unreadable."""
     try:
         data = json.loads((cmc.codex_home() / "models_cache.json").read_text(encoding="utf-8"))
     except Exception:
@@ -58,7 +68,7 @@ def catalog_efforts() -> Dict[str, List[str]]:
         levels: List[str] = []
         for lv in m.get("supported_reasoning_levels") or []:
             name = lv.get("effort") if isinstance(lv, dict) else lv
-            if isinstance(name, str) and name and name not in PROBE_EXCLUDED_EFFORTS and name not in levels:
+            if isinstance(name, str) and name and name not in excluded and name not in levels:
                 levels.append(name)
         if levels:
             out[str(m["slug"])] = levels
@@ -78,8 +88,17 @@ UI: Dict[str, Dict[str, str]] = {
         "results": "응답 기록", "copy": "보고서 복사", "json": "JSON 저장", "logs": "로그 폴더",
         "clear": "지우기",
         "colKind": "종류", "colRoute": "요청 → 실제 응답", "colStatus": "상태", "colTime": "시각",
-        "colId": "응답 ID", "colAgent": "에이전트", "agentMain": "메인", "agentsTitle": "에이전트별 요약",
+        "colId": "응답 ID", "colAgent": "에이전트", "agentMain": "메인", "agentsTitle": "에이전트 지도", "agentSub": "서브 {n}",
+        "agentsMain": "메인 {n}", "agentsSub": "서브에이전트 {n}", "agentsSub1": "서브에이전트 1",
         "agentCount": "응답 {n}개", "agentCount1": "응답 1개", "agentBad": "바꿔치기 {n}개", "routeAsked": "부른 모델", "routeServed": "대답한 모델",
+        "modeSingle": "모델 하나", "modeSingleHint": "고른 모델이 직접 대답하는지 봐요",
+        "modeAgents": "퍼시스턴트 + 서브에이전트", "modeAgentsHint": "생겨난 에이전트마다 어떤 모델인지 봐요",
+        "subAgents": "서브에이전트", "agentGhost": "검사하면 나타나요", "agentNever": "생기지 않았어요",
+        "agStatus": "에이전트 {a}개 · 응답 {n}개",
+        "agConfirmTitle": "서브에이전트까지 검사해 볼까요?",
+        "agConfirm": "**{model}** 모델을 퍼시스턴트 모드로 불러서 서브에이전트 {n}개를 만들어 달라고 할게요. 서로 \"pong\" "
+                     "한 마디만 주고받지만 요청이 여러 번 오가서, 모델 하나만 검사할 때보다 **사용량이 몇 배 더 들어요.** "
+                     "이번 검사에만 쓰는 인증서와 이 컴퓨터 안의 프록시(127.0.0.1)로 모델 이름을 읽고, 끝나면 지워요.",
         "empty": "아직 검사하지 않았어요. 버튼 한 번만 눌러 주세요.",
         "liveEmpty": "Codex 창에서 뭐든 입력하면 여기에 한 줄씩 쌓여요.",
         "details": "상세 정보", "detailsHint": "계정 · Codex 경로 · 로그 위치",
@@ -112,8 +131,18 @@ UI: Dict[str, Dict[str, str]] = {
         "results": "Responses", "copy": "Copy report", "json": "Save JSON", "logs": "Log folder",
         "clear": "Clear",
         "colKind": "Kind", "colRoute": "Requested → Served by", "colStatus": "Status", "colTime": "Time",
-        "colId": "Response id", "colAgent": "Agent", "agentMain": "main", "agentsTitle": "By agent",
+        "colId": "Response id", "colAgent": "Agent", "agentMain": "main", "agentsTitle": "Agent map", "agentSub": "Sub {n}",
+        "agentsMain": "{n} main", "agentsSub": "{n} sub-agents", "agentsSub1": "1 sub-agent",
         "agentCount": "{n} responses", "agentCount1": "1 response", "agentBad": "{n} rerouted", "routeAsked": "Called", "routeServed": "Answered by",
+        "modeSingle": "One model", "modeSingleHint": "Does the model I picked really answer?",
+        "modeAgents": "Persistent + sub-agents", "modeAgentsHint": "Which model does each spawned agent get?",
+        "subAgents": "sub-agents", "agentGhost": "appears during the check", "agentNever": "never appeared",
+        "agStatus": "agents: {a} · responses: {n}",
+        "agConfirmTitle": "Check the sub-agents too?",
+        "agConfirm": "I'll call **{model}** in Persistent mode and ask it to spawn {n} sub-agents. They only say \"pong\", but "
+                     "that takes several requests, so it uses **a few times more of your quota** than checking one model. "
+                     "Model names are read through a proxy on this computer (127.0.0.1) with a certificate made for this "
+                     "check and deleted afterwards.",
         "empty": "Nothing checked yet. One press is all it takes.",
         "liveEmpty": "Type anything in the Codex window and it shows up here.",
         "details": "Details", "detailsHint": "account · codex path · logs",
@@ -181,7 +210,7 @@ __FONT_KO_FACES__
    embedded NanumSquareRound. */
 :root {
   --bg0: #080b17; --bg1: #0d1226;
-  --panel: rgba(22, 28, 52, .68); --panel-hi: rgba(30, 38, 70, .78); --edge: rgba(150, 165, 255, .16);
+  --panel: rgba(22, 28, 52, .68); --panel-hi: rgba(30, 38, 70, .78); --edge: rgba(150, 165, 255, .16); --line: rgba(150, 165, 255, .42);
   --field: rgba(255, 255, 255, .05); --field-edge: rgba(255, 255, 255, .10);
   --ink: #f3f5fb; --body: #c6cce0; --muted: #929bb9; --faint: #6f7898;
   --accent: #8b7bff; --accent2: #c46bff; --accent-ink: #b9b0ff;
@@ -396,23 +425,65 @@ body.opening .page > :nth-child(4) { animation-delay: .2s; }
 .card .count { font-size: 12px; font-weight: 800; color: var(--accent-ink); background: rgba(139, 123, 255, .16); border-radius: 999px; padding: 2px 9px; }
 .card .btns { margin-left: auto; display: flex; gap: 6px; }
 .cols, .row { display: grid; grid-template-columns: 30px 82px 1fr 110px 92px 190px; align-items: center; gap: 12px; }
-.withagent .cols, .withagent .row { grid-template-columns: 30px 110px 76px 1fr 96px 80px 118px; }
+.withagent .cols, .withagent .row { grid-template-columns: 30px 132px 76px 1fr 92px 76px 104px; }
 .row .agent { font-size: 13px; font-weight: 700; color: var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row .agent.sub, .agentbox .name.sub { color: var(--accent-ink); }
-.agents { padding: 0 4px 14px; }
-.agents .cap { padding: 0 10px 8px; font-size: 12px; font-weight: 700; color: var(--muted); }
-.agents .boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; max-height: 216px; overflow-y: auto; }
-.agentbox { padding: 10px 14px; border-radius: 11px; background: rgba(255, 255, 255, .03); border: 1px solid var(--field-edge); min-width: 0; }
-.agentbox[data-tone="bad"] { background: rgba(255, 88, 114, .07); border-color: rgba(255, 88, 114, .45); }
-.agentbox .top { display: flex; align-items: baseline; gap: 8px; font-size: 13px; }
-.agentbox .name { font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.agentbox .num { margin-left: auto; flex: none; font-size: 12px; color: var(--muted); }
-.agentbox .num .bad { color: var(--bad); font-weight: 800; }
-.agentbox .path { margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--body); overflow-wrap: anywhere; }
-.agentbox .path .srv { color: var(--ok); }
-.agentbox .path .srv.other { color: var(--bad); }
-.agentbox[data-tone="warn"] .path .srv { color: var(--warn); }
-.agentbox[data-tone="idle"] .path .srv { color: var(--muted); }
+.row .agent.sub { color: var(--accent-ink); }
+.cap { padding: 0 14px 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
+
+/* the agent map: the main agent on the left, a branch to every sub-agent it spawned */
+.amap { max-height: 380px; overflow: auto; padding: 8px 14px 18px; }
+.amap .roots { display: flex; flex-direction: column; gap: 16px; width: max-content; margin: 0 auto; }
+.abranch { display: flex; align-items: center; }
+.akids { position: relative; display: flex; flex-direction: column; margin-left: 36px; }
+.akids::before { content: ""; position: absolute; left: -36px; top: 50%; width: 37px; height: 2px; margin-top: -1px; background: var(--line); }
+.akid { --c: var(--line); position: relative; padding: 6px 0 6px 36px; }
+.akid::before { content: ""; position: absolute; left: 0; top: 50%; width: 36px; height: 2px; margin-top: -1px; background: var(--c); }
+.akid::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--line); }
+.akid:first-child::after { top: 50%; } .akid:last-child::after { bottom: 50%; } .akid:only-child::after { display: none; }
+.akid[data-tone="ok"] { --c: var(--ok); } .akid[data-tone="bad"] { --c: var(--bad); } .akid[data-tone="warn"] { --c: var(--warn); }
+.akid[data-tone="bad"]::before { height: 3px; box-shadow: 0 0 12px var(--bad); }
+.akid[data-tone="wait"]::before { background: linear-gradient(90deg, var(--line) 0%, #ffffff 25%, var(--run) 50%, var(--line) 75%) 0 0 / 72px 100%;
+  box-shadow: 0 0 10px var(--run); animation: beam .8s linear infinite; }
+.akid[data-tone="ghost"]::before { background: repeating-linear-gradient(90deg, var(--line) 0 5px, transparent 5px 10px); }
+.anode { --c: var(--line); position: relative; display: flex; align-items: center; gap: 13px; width: 330px; padding: 11px 16px 11px 12px; border-radius: 16px;
+  background: color-mix(in srgb, var(--c) 9%, rgba(18, 23, 48, .9)); border: 1px solid color-mix(in srgb, var(--c) 48%, transparent); }
+.akid .anode { width: 400px; }
+.anode[data-tone="ok"] { --c: var(--ok); } .anode[data-tone="warn"] { --c: var(--warn); } .anode[data-tone="wait"] { --c: var(--run); }
+.anode[data-tone="bad"] { --c: var(--bad); box-shadow: 0 0 28px rgba(255, 88, 114, .3); }
+.anode[data-tone="ghost"] { border-style: dashed; background: none; opacity: .62; }
+.anode[data-tone="wait"] .face { animation: ring 1.3s ease-out infinite; }
+.anode.new { animation: nodeIn .45s cubic-bezier(.2, .9, .3, 1.3) both; }
+.anode.turned { animation: nodePop .5s cubic-bezier(.2, .9, .3, 1.3) both; }
+.anode.turned[data-tone="bad"] { animation: shake .45s ease-out both; }
+.anode .face { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; font-size: 19px; font-weight: 900; color: var(--c);
+  background: color-mix(in srgb, var(--c) 18%, transparent); border: 2px solid var(--c); }
+.anode .face img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.anode[data-tone="ghost"] .face { color: var(--muted); border-style: dashed; }
+.anode .txt { min-width: 0; flex: 1; }
+.anode .top { display: flex; align-items: center; gap: 8px; }
+.anode .name { font-size: 14px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.anode .num { margin-left: auto; flex: none; font-size: 12px; color: var(--muted); }
+.anode .badge { flex: none; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 800; color: #ffffff; background: var(--bad); }
+.anode .path { margin-top: 3px; font-family: var(--mono); font-size: 12.5px; font-weight: 700; color: var(--muted); overflow-wrap: anywhere; }
+.anode .path .srv { color: var(--c); font-size: 14px; } .anode .path .srv.other { color: var(--bad); }
+.anode[data-tone="bad"] .path .srv { color: var(--ok); } .anode[data-tone="bad"] .path .srv.other { color: var(--bad); font-size: 15.5px; }
+@keyframes beam { from { background-position: -72px 0; } to { background-position: 0 0; } }
+@keyframes ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--run) 55%, transparent); } to { box-shadow: 0 0 0 12px transparent; } }
+@keyframes nodeIn { from { opacity: 0; transform: translateX(-26px) scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes nodePop { 40% { transform: scale(1.05); } to { transform: none; } }
+
+/* what to check: one model, or persistent mode with its sub-agents */
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mode { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 14px; text-align: left; background: var(--panel);
+  border: 1px solid var(--edge); transition: border-color .15s ease, background .15s ease; }
+.mode:hover:not(:disabled) { border-color: rgba(185, 176, 255, .5); }
+.mode .ic { flex: none; width: 34px; height: 28px; color: var(--muted); }
+.mode b { display: block; font-size: 14px; font-weight: 800; color: var(--body); }
+.mode small { font-size: 12px; color: var(--muted); }
+.mode.on { border-color: var(--accent); background: rgba(139, 123, 255, .17); box-shadow: 0 0 22px rgba(139, 123, 255, .2); }
+.mode.on b { color: #ffffff; } .mode.on .ic { color: var(--accent-ink); }
+.mode:disabled:not(.on) { opacity: .5; cursor: default; }
+.strip.fixed select, .strip.fixed .caret, .strip.fixed .stepper, .strip.fixed .switchpill { display: none; }
 .cols { padding: 0 14px 8px; font-size: 12px; font-weight: 700; color: var(--muted); }
 .row { position: relative; padding: 12px 14px; border-radius: 11px; margin-bottom: 4px; background: rgba(255, 255, 255, .03);
   border: 1px solid transparent; transition: background .15s ease, border-color .15s ease; }
@@ -547,6 +618,10 @@ body.opening .page > :nth-child(4) { animation-delay: .2s; }
   </div>
 
   <div class="page" id="page-check">
+    <div class="modes">
+      <button class="mode" id="mode-single"><svg class="ic" viewBox="0 0 34 28" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="17" cy="14" r="7"/></svg><span><b></b><small></small></span></button>
+      <button class="mode" id="mode-agents"><svg class="ic" viewBox="0 0 34 28" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="8" cy="14" r="5"/><path d="M13 14h5M18 6v16M18 6h4M18 22h4"/><circle cx="26" cy="6" r="4"/><circle cx="26" cy="22" r="4"/></svg><span><b></b><small></small></span></button>
+    </div>
     <div class="hero win" id="c-hero" data-tone="idle">
       <div class="clip"><div class="flash"></div></div>
       <div class="left"><svg class="circle" viewBox="0 0 200 200" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="100" cy="100" r="97" stroke-width="1.6"/><circle cx="100" cy="100" r="92" stroke-width=".7" stroke-dasharray="1.5 3.5"/><circle cx="100" cy="100" r="74" stroke-width="1"/><g stroke-width=".9"><line x1="176.0" y1="100.0" x2="188.0" y2="100.0"/><line x1="177.8" y1="113.7" x2="184.7" y2="114.9"/><line x1="174.2" y1="127.0" x2="180.8" y2="129.4"/><line x1="165.8" y1="138.0" x2="176.2" y2="144.0"/><line x1="160.5" y1="150.8" x2="165.9" y2="155.3"/><line x1="150.8" y1="160.5" x2="155.3" y2="165.9"/><line x1="138.0" y1="165.8" x2="144.0" y2="176.2"/><line x1="127.0" y1="174.2" x2="129.4" y2="180.8"/><line x1="113.7" y1="177.8" x2="114.9" y2="184.7"/><line x1="100.0" y1="176.0" x2="100.0" y2="188.0"/><line x1="86.3" y1="177.8" x2="85.1" y2="184.7"/><line x1="73.0" y1="174.2" x2="70.6" y2="180.8"/><line x1="62.0" y1="165.8" x2="56.0" y2="176.2"/><line x1="49.2" y1="160.5" x2="44.7" y2="165.9"/><line x1="39.5" y1="150.8" x2="34.1" y2="155.3"/><line x1="34.2" y1="138.0" x2="23.8" y2="144.0"/><line x1="25.8" y1="127.0" x2="19.2" y2="129.4"/><line x1="22.2" y1="113.7" x2="15.3" y2="114.9"/><line x1="24.0" y1="100.0" x2="12.0" y2="100.0"/><line x1="22.2" y1="86.3" x2="15.3" y2="85.1"/><line x1="25.8" y1="73.0" x2="19.2" y2="70.6"/><line x1="34.2" y1="62.0" x2="23.8" y2="56.0"/><line x1="39.5" y1="49.2" x2="34.1" y2="44.7"/><line x1="49.2" y1="39.5" x2="44.7" y2="34.1"/><line x1="62.0" y1="34.2" x2="56.0" y2="23.8"/><line x1="73.0" y1="25.8" x2="70.6" y2="19.2"/><line x1="86.3" y1="22.2" x2="85.1" y2="15.3"/><line x1="100.0" y1="24.0" x2="100.0" y2="12.0"/><line x1="113.7" y1="22.2" x2="114.9" y2="15.3"/><line x1="127.0" y1="25.8" x2="129.4" y2="19.2"/><line x1="138.0" y1="34.2" x2="144.0" y2="23.8"/><line x1="150.8" y1="39.5" x2="155.3" y2="34.1"/><line x1="160.5" y1="49.2" x2="165.9" y2="44.7"/><line x1="165.8" y1="62.0" x2="176.2" y2="56.0"/><line x1="174.2" y1="73.0" x2="180.8" y2="70.6"/><line x1="177.8" y1="86.3" x2="184.7" y2="85.1"/></g><g class="inner" stroke-width="1"><polygon points="100,34 157.2,133 42.8,133"/><polygon points="100,166 42.8,67 157.2,67"/><circle cx="100" cy="100" r="33" stroke-dasharray="3 3"/><circle cx="164.7" cy="126.8" r="4.2"/><path d="M164.7 123.8v6"/><circle cx="126.8" cy="164.7" r="4.2"/><path d="M126.8 161.7v6"/><circle cx="73.2" cy="164.7" r="4.2"/><path d="M73.2 161.7v6"/><circle cx="35.3" cy="126.8" r="4.2"/><path d="M35.3 123.8v6"/><circle cx="35.3" cy="73.2" r="4.2"/><path d="M35.3 70.2v6"/><circle cx="73.2" cy="35.3" r="4.2"/><path d="M73.2 32.3v6"/><circle cx="126.8" cy="35.3" r="4.2"/><path d="M126.8 32.3v6"/><circle cx="164.7" cy="73.2" r="4.2"/><path d="M164.7 70.2v6"/></g></svg><img class="mascot" src="__MASCOT__" alt=""><div class="exclaim">!</div></div>
@@ -569,7 +644,7 @@ body.opening .page > :nth-child(4) { animation-delay: .2s; }
       <div id="confetti"></div>
     </div>
 
-    <div class="strip">
+    <div class="strip" id="c-strip">
       <span class="lead" id="c-lead"></span>
       <div class="pill"><span class="k" id="k-model"></span><span class="v" id="v-model"></span>
         <span class="caret">&#9660;</span><select id="sel-model"></select></div>
@@ -579,10 +654,16 @@ body.opening .page > :nth-child(4) { animation-delay: .2s; }
         <button id="rep-minus">&#8722;</button><span class="v" id="v-repeat">1</span><button id="rep-plus">+</button></div>
       <div class="pill switchpill" id="wirepill">
         <span class="switch" id="wireswitch"><span class="knob"></span></span><span id="k-wire"></span></div>
+      <div class="pill static hidden" id="agentpill"><span class="k" id="k-agents"></span><span class="v" id="v-agents"></span></div>
       <span class="tail" id="codexpill" title=""></span>
     </div>
 
-    <div class="card win">
+    <div class="card win hidden" id="c-mapcard">
+      <div class="head"><span class="title" id="c-maptitle"></span><span class="count" id="c-mapcount"></span></div>
+      <div class="amap" id="c-map"></div>
+    </div>
+
+    <div class="card win" id="c-card">
       <div class="head">
         <span class="title" id="c-results"></span><span class="count" id="c-count">0</span>
         <div class="btns">
@@ -636,7 +717,7 @@ body.opening .page > :nth-child(4) { animation-delay: .2s; }
           <button class="quietbtn" id="btn-liveclear"></button>
         </div>
       </div>
-      <div class="agents hidden" id="l-agents"><div class="cap" id="l-agentscap"></div><div class="boxes" id="l-agentboxes"></div></div>
+      <div class="hidden" id="l-agents"><div class="cap"><span id="l-agentscap"></span> <span class="count" id="l-mapcount"></span></div><div class="amap" id="l-map"></div></div>
       <div class="cols" id="l-cols"></div>
       <div id="l-rows"></div>
       <div class="emptystate hidden" id="l-empty"><img id="l-empty-img" src="__MOOD_IDLE__" alt=""><span id="l-empty-text"></span></div>
@@ -752,15 +833,30 @@ function renderRows(holder, rows, animateFrom) {
   });
 }
 
-function renderAgents(agents) {
-  $("l-agents").classList.toggle("hidden", !agents.length);
-  $("l-agentboxes").innerHTML = agents.map((a) =>
-    '<div class="agentbox" data-tone="' + esc(a.tone) + '" title="' + esc(a.verdict) + '"><div class="top">' +
-    '<span class="name' + (a.sub ? " sub" : "") + '" title="' + esc(a.agent) + '">' + esc(a.agent) + "</span>" +
-    '<span class="num">' + (a.bad ? '<span class="bad">' + esc(a.bad) + "</span> · " : "") + esc(a.count) + "</span></div>" +
-    '<div class="path">' + esc(a.requested) + " &#8594; " + (a.served.map((m) =>
-      '<span class="srv' + (m.other ? " other" : "") + '">' + esc(m.model) + "</span>").join(", ") || "-") + "</div></div>").join("");
+/* the agent map; redrawn only when it changed, so running animations are not cut off */
+function renderMap(id, roots) {
+  const holder = $(id), key = JSON.stringify(roots);
+  if (holder.dataset.key === key) return;
+  holder.dataset.key = key;
+  const before = holder.tones || {}, now = {};
+  const face = { ok: "&#10003;", bad: "!", warn: "?", wait: "&#8943;", ghost: "+" };
+  const node = (n) => {
+    now[n.id] = n.tone;
+    const cls = !(n.id in before) ? " new" : before[n.id] !== n.tone ? " turned" : "";
+    const served = n.served.map((m) => '<span class="srv' + (m.other ? " other" : "") + '">' + esc(m.model) + "</span>").join(", ");
+    return '<div class="anode' + cls + '" data-tone="' + esc(n.tone) + '"><div class="face">' +
+      (n.sub ? face[n.tone] : '<img src="' + window.AVATAR_SRC + '" alt="">') + '</div><div class="txt"><div class="top">' +
+      '<span class="name" title="' + esc(n.name) + '">' + esc(n.name) + "</span>" + (n.bad ? '<span class="badge">' + esc(n.bad) + "</span>" : "") +
+      '<span class="num">' + esc(n.count) + '</span></div><div class="path">' +
+      (n.requested ? esc(n.requested) + (served ? " &#8594; " + served : "") : "&nbsp;") + "</div></div></div>";
+  };
+  const branch = (n) => '<div class="abranch">' + node(n) + (n.kids.length ? '<div class="akids">' + n.kids.map((k) =>
+    '<div class="akid" data-tone="' + esc(k.tone) + '">' + branch(k) + "</div>").join("") + "</div>" : "") + "</div>";
+  holder.innerHTML = roots.length ? '<div class="roots">' + roots.map(branch).join("") + "</div>" : "";
+  holder.tones = now;
 }
+
+function setCount(id, text) { $(id).textContent = text; $(id).classList.toggle("hidden", !text); }
 
 function bopHero(el) { el.classList.remove("bop"); void el.offsetWidth; el.classList.add("bop"); }  /* no style: the verdict types itself out instead */
 
@@ -797,8 +893,12 @@ function renderStatics() {
   $("btn-livecopy").textContent = s.copy; $("btn-liveclear").textContent = s.clear;
   const cols = (agent) => "<div>#</div>" + (agent ? "<div>" + esc(s.colAgent) + "</div>" : "") + "<div>" + esc(s.colKind) + "</div><div>" + esc(s.colRoute) + "</div><div>" +
     esc(s.colStatus) + "</div><div>" + esc(s.colTime) + "</div><div>" + esc(s.colId) + "</div>";
-  $("c-cols").innerHTML = cols(false); $("l-cols").innerHTML = cols(true);
-  $("l-agentscap").textContent = s.agentsTitle;
+  $("c-cols").innerHTML = cols(crd.vm.check.mode === "agents"); $("l-cols").innerHTML = cols(true);
+  $("l-agentscap").textContent = s.agentsTitle; $("c-maptitle").textContent = s.agentsTitle;
+  [["mode-single", s.modeSingle, s.modeSingleHint], ["mode-agents", s.modeAgents, s.modeAgentsHint]].forEach(([id, name, hint]) => {
+    $(id).querySelector("b").textContent = name; $(id).querySelector("small").textContent = hint;
+  });
+  $("k-agents").textContent = s.subAgents;
   $("c-dlabel").textContent = s.details; $("c-dhint").textContent = s.detailsHint;
   $("l-dlabel").textContent = s.details; $("l-dhint").textContent = s.detailsHintLive;
   $("l-folderlabel").textContent = s.liveFolder;
@@ -813,8 +913,17 @@ function render(vm) {
   renderStatics();
 
   /* check hero */
-  const c = vm.check;
+  const c = vm.check, agentMode = c.mode === "agents";
   const hero = $("c-hero");
+  if (crd.prevMode !== c.mode) {  /* the other mode's last result: show it, do not celebrate it again */
+    crd.prevTone.check = null; crd.prevRows.check = -1; crd.prevPhase = null; crd.prevMode = c.mode;
+  }
+  $("mode-single").classList.toggle("on", !agentMode); $("mode-agents").classList.toggle("on", agentMode);
+  $("mode-single").disabled = $("mode-agents").disabled = c.running;
+  $("c-strip").classList.toggle("fixed", agentMode); $("c-card").classList.toggle("withagent", agentMode);
+  $("agentpill").classList.toggle("hidden", !agentMode); $("v-agents").textContent = c.agentCount;
+  $("c-mapcard").classList.toggle("hidden", !agentMode);
+  renderMap("c-map", c.map); setCount("c-mapcount", c.mapCount);
   if (crd.prevTone.check !== c.tone) {
     hero.setAttribute("data-tone", c.tone);
     hero.querySelector(".mascot").src = heroPicture(c.tone);
@@ -867,7 +976,7 @@ function render(vm) {
 
   /* check results */
   $("c-count").textContent = c.rows.length;
-  setRoute("c", c.rows);
+  setRoute("c", agentMode ? [] : c.rows);  /* with several agents the map shows who got what */
   const phaseFlip = crd.prevPhase === "running" && c.phase === "done";  // replay the stagger on completion
   const animFrom = langChanged ? -1 : phaseFlip ? 0 :
     (c.rows.length > Math.max(0, crd.prevRows.check) ? Math.max(0, crd.prevRows.check) : -1);
@@ -911,7 +1020,8 @@ function render(vm) {
   $("l-count").textContent = l.rows.length;
   setRoute("l", l.rows);
   const lAnimFrom = langChanged ? -1 : (l.rows.length > Math.max(0, crd.prevRows.live) ? Math.max(0, crd.prevRows.live) : -1);
-  renderAgents(l.agents);
+  $("l-agents").classList.toggle("hidden", !l.map.length);
+  renderMap("l-map", l.map); setCount("l-mapcount", l.mapCount);
   renderRows($("l-rows"), l.rows, lAnimFrom);
   crd.prevRows.live = l.rows.length;
   $("l-empty").classList.toggle("hidden", l.rows.length > 0);
@@ -1162,6 +1272,8 @@ function wire() {
     });
   });
   $("c-cancel").onclick = () => call(api().cancel_check());
+  $("mode-single").onclick = () => call(api().set_option("mode", "single"));
+  $("mode-agents").onclick = () => call(api().set_option("mode", "agents"));
   $("sel-model").onchange = (e) => {
     if (e.target.value === "__custom__") {
       e.target.value = crd.vm.check.model;  // restore until the prompt answers
@@ -1292,6 +1404,11 @@ class WebApp:
         self.opt = {"model": cfg_model or self.models[0], "effort": "low", "repeat": 1, "wire": False}
         self.have_mitm = bool(cmc.shutil.which("mitmdump"))
         self.codex_path: Optional[str] = None
+        self.mode = "single"         # single | agents: which check the tab shows and runs
+        self.atest: Optional[live.AgentTest] = None  # the last or running sub-agent check
+        self.agent_model = persistent_model(cfg_model)
+        self.fake_agents = [("first", self.agent_model), ("second", "gpt-5.6-luna")]  # --fake: name, answering model
+        self.fake_step = 0.6         # --fake: seconds between two made-up messages
 
         # live state
         self.monitor: Optional[live.LiveMonitor] = None
@@ -1525,7 +1642,164 @@ class WebApp:
                     lines.append(f"#{p.index} {p.requested}: {n}")
         return "\n".join(lines)
 
+    # ------------------------------------------------------------ the sub-agent check
+    def _agents_state(self) -> tuple:
+        """(tone, chip, head, brief) for the hero in sub-agent mode."""
+        test = self.atest
+        if test is None:
+            return ("idle", self.u("chipIdle"), self.u("idleHead"),
+                    self.v("agIdleBrief", model=self.agent_model, n=live.AGENT_TEST_AGENTS))
+        if test.running:
+            return "running", self.u("chipRun"), self.u("runHead"), self.v("agRunBrief")
+        verdict, rows, subs = test.verdict(), test.agg.rows, test.sub_agents()
+        warn = ("warn", self.u("chipWarn"))
+        if verdict == "REROUTED":
+            bad = [r for r in rows if r.verdict() == "REROUTED"]
+            names = self._agent_names(test.agg)
+            agents = ", ".join(dict.fromkeys(names.get(r.agent, "?") for r in bad))
+            return ("bad", self.u("chipBad"), self.u("badHead"), " ".join([
+                self.v("agBadBrief", agents=agents, requested=", ".join(sorted({r.requested or "?" for r in bad})),
+                       served=", ".join(sorted({m for r in bad for m in r.other_models()})), bad=len(bad), total=len(rows)),
+                self.v("badTip")]))
+        if verdict == "CANCELLED":
+            return "idle", self.u("chipIdle"), self.u("cancelledHead"), self.v("cancelledBrief")
+        if test.error:
+            return warn + (self.v("fatalHead"), self.v("fatalBrief"))
+        if verdict == "OK":
+            brief = self.v("agOkBrief", n=len(subs), total=len(rows))
+            other = sorted({m for a in subs for m in a.requested if not cmc.models_match(test.model, m)[0]})
+            if other:
+                brief += " " + self.v("agOkOther", models=", ".join(other))
+            return "ok", self.u("chipOk"), self.v("agOkHead"), brief
+        if verdict == "NO_AGENTS":
+            return warn + (self.v("agNoneHead"), self.v("agNoneBrief"))
+        if verdict == "UNSUPPORTED":
+            return warn + (self.v("unsupportedHead"), self.v("unsupportedBrief", requested=test.model))
+        errors = sorted({(r.error_code or (r.record.error_code if r.record else None) or "?")
+                         for r in rows if r.verdict() == "ERROR"})
+        if errors:
+            return warn + (self.v("errorHead"), self.v("errorBrief", requested=test.model, errors=", ".join(errors)))
+        return warn + (self.v("errorHead"), self.v("nodataBrief", requested=test.model))
+
+    def _check_map(self) -> List[dict]:
+        """The sub-agent check's map, with placeholders for agents that have not appeared (yet)."""
+        test = self.atest
+        roots = self._agent_map(test.agg, test.running, always=True) if test is not None else []
+        over = test is not None and not test.running
+        ghost = {"tone": "ghost", "requested": "", "served": [], "bad": "", "kids": [],
+                 "count": self.u("agentNever" if over else "agentGhost")}
+        if not roots or roots[0]["id"] != live.MAIN_AGENT:
+            roots.insert(0, dict(ghost, id=live.MAIN_AGENT, name=self.u("agentMain"), sub=False,
+                                 requested=self.agent_model, count="", kids=[]))
+        for i in range(len(test.sub_agents()) if test is not None else 0, live.AGENT_TEST_AGENTS):
+            roots[0]["kids"].append(dict(ghost, id=f"ghost-{i}", name=self.u("agentSub", n=i + 1), sub=True, kids=[]))
+        return roots
+
+    def _agents_details(self) -> str:
+        test = self.atest
+        if test is None or test.running:
+            return ""
+        lines = [test.error] if test.error else []
+        acct = test.agg.account_line()
+        if acct:
+            lines.append(f"{self.s('account')}: {acct}")
+        lines.extend(test.notes)
+        lines.extend(f"#{r.n} {r.requested}: error {r.error_code or r.record.error_code}: "
+                     f"{r.error_message or r.record.error_message}"
+                     for r in test.agg.rows if r.error_code or (r.record and r.record.error_code))
+        return "\n".join(lines)
+
+    def _agents_status_line(self) -> str:
+        test = self.atest
+        if self.update_status or test is None:
+            return self.update_status or self.u("statusIdle")
+        if test.running:
+            if test.cancelled:
+                return self.s("cancelling")
+            if not test.agg.asked:
+                return self.u("statusPreparing")
+            return self.u("agStatus", a=len(test.agg.asked), n=len(test.agg.rows))
+        if test.error:
+            return self.s("failed")
+        if test.verdict() == "CANCELLED":
+            return self.s("cancelled")
+        return self.u("statusDone", secs=test.seconds) + ("  " + self.s("fake") if self.fake else "")
+
+    def _agents_vm(self) -> dict:
+        test = self.atest
+        running = test is not None and test.running
+        tone, chip, head, brief = self._agents_state()
+        return {
+            "phase": "idle" if test is None else "running" if running else "done",
+            "running": running, "cancelling": running and test.cancelled,
+            "tone": tone, "chip": chip, "head": head, "brief": brief, "status": self._agents_status_line(),
+            "rows": self._live_rows(test.agg) if test is not None else [], "map": self._check_map(),
+            "mapCount": self._map_count(test.agg) if test is not None else "",
+            "details": self._agents_details(), "canCheck": not running and not self.updating,
+            "canCopy": test is not None and not running, "canJson": False, "canLogs": False,
+            "model": self.agent_model, "effort": live.AGENT_TEST_EFFORT, "efforts": [live.AGENT_TEST_EFFORT],
+        }
+
+    def _start_agents(self) -> None:
+        if self.worker is not None or self.updating:
+            return
+        self.update_status = None
+        codex, how = cmc.find_codex(self.codex_path)
+        test = live.AgentTest(codex or [], self.agent_model, self.cfg_tier, lock=self.lock, on_update=self.push,
+                              launcher=self._fake_agent_launcher if self.fake else live.launch_hidden)
+        self.atest = test
+        if not codex:
+            test.error = f"codex binary not found ({how}). " + self.s("codex_hint")
+        elif not crp.have_crypto():
+            test.error = self.s("live_needs_crypto")
+        if test.error:
+            self.push()
+            return
+        test.running = True  # before the thread starts, so the page never sees an idle moment
+
+        def work() -> None:
+            test.run()
+            with self.lock:
+                self.worker = None
+            self.push()
+            self._arm_exit_timer()
+
+        self.worker = threading.Thread(target=work, daemon=True)
+        self.worker.start()
+        self.push()
+
+    def _fake_agent_launcher(self, _cmd, _env, _cwd) -> "tkgui.FakeCodexProcess":
+        """--fake: a made-up session, one message at a time so that the map can be watched growing."""
+        proc, test = tkgui.FakeCodexProcess(), self.atest
+        steps: List[tuple] = [("/root", self.agent_model, 1)]
+        steps += [(f"/root/{name}", model, conn) for conn, (name, model) in enumerate(self.fake_agents, 2)]
+        steps.append(("/root", self.agent_model, 1))
+
+        def message(direction: str, obj: dict, conn: int) -> None:
+            time.sleep(self.fake_step)
+            if test is not None and test.monitor is not None:
+                test.monitor.events.put(("message", crp.WsMessage(direction, json.dumps(obj), time.time(), conn)))
+
+        def play() -> None:
+            for i, (agent, served, conn) in enumerate(steps):
+                meta = {"x-codex-turn-metadata": json.dumps({"agent_name": agent})}
+                message("c2s", {"type": "response.create", "model": self.agent_model, "input": [{"role": "user"}],
+                                "client_metadata": meta}, conn)
+                message("s2c", {"type": "response.completed", "response": {
+                    "id": f"resp_{i + 1:052d}", "model": served, "status": "completed"}}, conn)
+            time.sleep(self.fake_step)
+            proc.finish(0)
+
+        threading.Thread(target=play, daemon=True).start()
+        return proc
+
     def _check_vm(self) -> dict:
+        vm = self._single_vm()
+        if self.mode == "agents":
+            vm.update(self._agents_vm())
+        return vm
+
+    def _single_vm(self) -> dict:
         tone, chip, head = self._check_head_chip()
         res = self.result
         running = self.phase == "running"
@@ -1533,6 +1807,7 @@ class WebApp:
         usable = have and res is not None and res.error is None and res.outdir is not None
         codex_label = Path(self.codex_path).name if self.codex_path else self.s("codex_auto")
         return {
+            "mode": self.mode, "map": [], "mapCount": "", "agentCount": live.AGENT_TEST_AGENTS,
             "phase": self.phase, "running": running, "cancelling": self.cancelling,
             "tone": tone, "chip": chip, "head": head,
             "brief": self._check_brief(), "status": self._check_status_line(),
@@ -1586,12 +1861,13 @@ class WebApp:
                     self.v("liveUnknownBrief", requested=requested))
         return "running", self.u("liveChipOn"), self.v("liveWaitHead"), self.v("liveWaitBrief")
 
-    def _live_rows(self) -> List[dict]:
+    def _live_rows(self, agg: "live.LiveAggregator") -> List[dict]:
         kind_name = {"warmup": self.s("kind_warmup"), "turn": self.s("kind_turn"), "error": "-"}
         rows = []
-        for r in self.agg.rows:
+        names = self._agent_names(agg)
+        for r in agg.rows:
             v = r.verdict()
-            rows.append({"n": r.n, "agent": live.agent_label(r.agent, self.u("agentMain")),
+            rows.append({"n": r.n, "agent": names.get(r.agent) or live.agent_label(r.agent, self.u("agentMain")),
                          "sub": bool(r.agent) and r.agent != live.MAIN_AGENT,
                          "kind": kind_name.get(r.kind, r.kind), "requested": r.requested or "?",
                          "served": r.served or "-", "status": r.status or r.error_code or "-",
@@ -1599,18 +1875,52 @@ class WebApp:
                          "rid": r.response_id, "tone": _tone_of(v), "verdict": v})
         return rows
 
-    def _live_agents(self) -> List[dict]:
-        out = []
-        waiting = {r.agent for r in self.agg.rows} - {r.agent for r in self.agg.rows if not _is_pending(r)}
-        for a in self.agg.agents():
-            tone = {"REROUTED": "bad", "OK": "ok"}.get(a.overall, "idle" if a.agent in waiting else "warn")
-            out.append({"agent": live.agent_label(a.agent, self.u("agentMain")),
-                        "sub": bool(a.agent) and a.agent != live.MAIN_AGENT,
-                        "requested": ", ".join(a.requested) or "?", "served": [{"model": m, "other": m in a.others} for m in a.served],
-                        "count": self.u("agentCount1") if a.responses == 1 else self.u("agentCount", n=a.responses),
-                        "bad": self.u("agentBad", n=a.rerouted) if a.rerouted else "",
-                        "tone": tone, "verdict": a.overall})
-        return out
+    def _agent_names(self, agg: "live.LiveAggregator", short: Optional[Dict[str, str]] = None) -> Dict[Optional[str], str]:
+        """What the page calls each agent: "main", then "Sub 1 · first", "Sub 2 · second"... in the order
+        they appeared, so that it is plain how many there are. `short` replaces the part after the number."""
+        names: Dict[Optional[str], str] = {}
+        n = 0
+        for a in agg.agents(always=True):
+            names[a.agent] = live.agent_label(a.agent, self.u("agentMain"))
+            if a.agent and a.agent != live.MAIN_AGENT:
+                n += 1
+                names[a.agent] = f"{self.u('agentSub', n=n)} · {(short or {}).get(a.agent) or names[a.agent]}"
+        return names
+
+    def _map_count(self, agg: "live.LiveAggregator") -> str:
+        """How many agents there are, e.g. "1 main + 2 sub-agents"; empty before the first one."""
+        agents = [a.agent for a in agg.agents(always=True) if a.agent]
+        subs = len([a for a in agents if a != live.MAIN_AGENT])
+        parts = [self.u("agentsMain", n=1)] if live.MAIN_AGENT in agents else []
+        return " + ".join(parts + ([self.u("agentsSub1") if subs == 1 else self.u("agentsSub", n=subs)] if subs else []))
+
+    def _agent_map(self, agg: "live.LiveAggregator", running: bool, always: bool = False) -> List[dict]:
+        """The agents as a tree for the page: a list of roots, each with `kids`. The main agent is the
+        root; a response without an agent name (another Codex version) becomes a root of its own."""
+        nodes: Dict[Optional[str], dict] = {}
+        roots: List[dict] = []
+        short: Dict[str, str] = {}
+        for a in agg.agents(always):
+            waiting = running and (a.waiting or a.overall == "NO_DATA")
+            tone = "bad" if a.overall == "REROUTED" else "wait" if waiting else "ok" if a.overall == "OK" else "warn"
+            parent = a.agent
+            while parent:  # the nearest ancestor that was seen
+                parent = parent.rpartition("/")[0]
+                if parent in nodes:
+                    break
+            sub = bool(a.agent) and a.agent != live.MAIN_AGENT
+            if a.agent and parent:  # the branch already shows whose sub-agent it is
+                short[a.agent] = a.agent[len(parent) + 1:]
+            nodes[a.agent] = {
+                "id": a.agent or "-", "name": "", "sub": sub, "tone": tone,
+                "requested": ", ".join(a.requested), "served": [{"model": m, "other": m in a.others} for m in a.served],
+                "count": self.u("agentCount1") if a.responses == 1 else self.u("agentCount", n=a.responses),
+                "bad": self.u("agentBad", n=a.rerouted) if a.rerouted else "", "kids": []}
+            (nodes[parent]["kids"] if parent else roots).append(nodes[a.agent])
+        for agent, name in self._agent_names(agg, short).items():
+            if agent in nodes:
+                nodes[agent]["name"] = name
+        return roots
 
     def _live_status_line(self) -> str:
         mon = self.monitor
@@ -1631,7 +1941,8 @@ class WebApp:
         return {
             "on": running, "tone": tone, "chip": chip, "head": head, "brief": brief,
             "status": self._live_status_line(),
-            "rows": self._live_rows(), "agents": self._live_agents(), "notes": "\n".join(self.live_lines),
+            "rows": self._live_rows(self.agg), "map": self._agent_map(self.agg, running),
+            "mapCount": self._map_count(self.agg), "notes": "\n".join(self.live_lines),
             "cfgModel": model or self.s("live_cfg_none"), "cfgEffort": effort or self.s("live_cfg_none"),
             "cfgSource": src,
             "folder": cmc.display_path(self.live_dir), "folderFull": self.live_dir,
@@ -1709,7 +2020,10 @@ class WebApp:
     # ------------------------------------------------------------ js_api: check
     def set_option(self, key: str, value: str) -> None:
         with self.lock:
-            if key == "model" and value:
+            if key == "mode" and value in ("single", "agents"):
+                if self.worker is None:  # not while a check is running
+                    self.mode = value
+            elif key == "model" and value:
                 self.opt["model"] = value
                 self._fit_effort()
             elif key == "effort" and value in self.efforts_for(self.opt["model"]):
@@ -1756,6 +2070,15 @@ class WebApp:
         with self.lock:
             if self.worker is not None or self.updating:
                 return None
+            if self.mode == "agents":
+                # costs more and uses the local proxy, so it has a "don't ask again" of its own
+                if not self.confirm_live or self.settings.get("skip_confirm_agents"):
+                    self._start_agents()
+                    return None
+                return {"title": self.u("agConfirmTitle"),
+                        "body": self.u("agConfirm", model=self.agent_model, n=live.AGENT_TEST_AGENTS),
+                        "checkbox": self.s("confirm_skip"), "ok": self.s("confirm_ok"),
+                        "cancel": self.s("confirm_cancel")}
             if not self.confirm_before_check:
                 self._start_check()
                 return None
@@ -1769,6 +2092,12 @@ class WebApp:
 
     def run_check_confirmed(self, skip: bool) -> None:
         with self.lock:
+            if self.mode == "agents":
+                if skip:
+                    self.settings["skip_confirm_agents"] = True
+                    tkgui.save_settings(self.settings)
+                self._start_agents()
+                return
             if skip:
                 self.settings["skip_confirm"] = True
                 tkgui.save_settings(self.settings)
@@ -1778,6 +2107,10 @@ class WebApp:
     def start_check(self, confirm: Optional[bool] = None) -> None:
         """Programmatic start (dev flags / tests); `confirm=False` skips the dialog."""
         with self.lock:
+            if self.mode == "agents":
+                if confirm is False:
+                    self._start_agents()
+                return
             if confirm is None and self.confirm_before_check:
                 return  # interactive path goes through request_check
             self._start_check()
@@ -1823,6 +2156,9 @@ class WebApp:
             self.phase = "done"
             self.cancelling = False
         self.push()
+        self._arm_exit_timer()
+
+    def _arm_exit_timer(self) -> None:
         if self.exit_after is not None and not self._exit_timer_started:
             self._exit_timer_started = True
             timer = threading.Timer(self.exit_after, self._destroy)
@@ -1831,13 +2167,19 @@ class WebApp:
 
     def cancel_check(self) -> None:
         with self.lock:
-            if self.cancel is not None and self.phase == "running":
+            if self.atest is not None and self.atest.running:
+                self.atest.cancel()
+            elif self.cancel is not None and self.phase == "running":
                 self.cancelling = True
                 self.cancel.cancel()
         self.push()
 
     def copy_report(self) -> Optional[dict]:
         with self.lock:
+            if self.mode == "agents":
+                if self.atest is None or self.atest.running:
+                    return None
+                return {"text": self.atest.report(), "msg": self.s("copied")}
             res = self.result
             if res is None:
                 return None
@@ -2065,9 +2407,10 @@ class WebApp:
         self._push_evt.set()  # release the pusher thread
         with self.lock:
             self._end_live("stopped")
-        if self.worker is not None and self.cancel is not None:
-            self.cancel.cancel()
-            self.worker.join(timeout=10)
+        worker = self.worker
+        if worker is not None:
+            self.cancel_check()
+            worker.join(timeout=10)
 
     def _destroy(self) -> None:
         self.shutdown()
@@ -2086,7 +2429,8 @@ class WebApp:
             if not info:
                 return
             new = info["version"]
-            busy = self.updating or self.worker is not None or self.result is not None or self.monitor is not None
+            busy = self.updating or self.worker is not None or self.result is not None or self.monitor is not None \
+                or self.atest is not None
             if busy:
                 pass  # badge only: never restart the app under the user
             elif not cmc.is_frozen():
@@ -2161,6 +2505,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--lang", default=None, choices=["en", "ko"], help="interface language (remembered)")
     ap.add_argument("--fake", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--auto-check", action="store_true", help=argparse.SUPPRESS)
+    ap.add_argument("--mode", choices=["single", "agents"], default="single", help=argparse.SUPPRESS)
     ap.add_argument("--auto-live", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--fake-live", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--exit-after", type=float, default=None, help=argparse.SUPPRESS)
@@ -2221,6 +2566,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             shutil.rmtree(page_dir, ignore_errors=True)
         return fall_back()
     app.window = window
+    app.mode = a.mode
     window.events.closing += app.on_closing
 
     def after_start() -> None:

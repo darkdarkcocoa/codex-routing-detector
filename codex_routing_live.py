@@ -16,8 +16,10 @@ import json
 import os
 import queue
 import shlex
+import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from dataclasses import dataclass, field
@@ -102,6 +104,7 @@ class AgentSummary:
     responses: int
     rerouted: int
     overall: str  # like LiveAggregator.overall(), for this agent alone
+    waiting: bool = False  # its latest request has not been answered to the end yet
 
 
 @dataclass
@@ -167,6 +170,8 @@ class LiveAggregator:
         self.rate_limits: Optional[dict] = None
         self.conns: Dict[int, _Conn] = {}
         self.hints: Dict[int, str] = {}  # conn -> model from the x-codex-routing-hint header
+        self.asked: Dict[str, Optional[str]] = {}  # agent -> model of its latest request, in order of appearance
+        self.waiting: Dict[str, int] = {}  # agent -> connection its latest unanswered request went out on
         self.unparsed = 0
 
     def note_hint(self, conn: int, hint: str) -> None:
@@ -192,6 +197,9 @@ class LiveAggregator:
                 if obj.get("model"):
                     conn.requested = str(obj["model"])
                 conn.agent = agent_of(obj)
+                if conn.agent:
+                    self.asked[conn.agent] = conn.requested
+                    self.waiting[conn.agent] = msg.conn
                 conn.request_had_user_input = _has_user_input(obj)
             return []
         events: List[Event] = []
@@ -217,6 +225,8 @@ class LiveAggregator:
                 row.requested = conn.requested or self.hints.get(msg.conn)
             if row.agent is None:
                 row.agent = conn.agent
+            if row.status not in (None, "in_progress", "queued"):
+                self._answered(msg.conn)
             events.append(("row", {"row": row, "new": new}))
         elif stream_error:
             code, message = conn.collector.stream_errors[-1]
@@ -224,8 +234,12 @@ class LiveAggregator:
                           requested=conn.requested or self.hints.get(msg.conn), kind="error",
                           error_code=code, error_message=message, agent=conn.agent)
             self.rows.append(row)
+            self._answered(msg.conn)
             events.append(("row", {"row": row, "new": True}))
         return events
+
+    def _answered(self, conn: int) -> None:
+        self.waiting = {a: c for a, c in self.waiting.items() if c != conn}
 
     # summary
     def counts(self) -> Dict[str, int]:
@@ -250,23 +264,24 @@ class LiveAggregator:
         all of them were fine; NO_DATA when there is nothing yet."""
         return self._overall(self.rows)
 
-    def agents(self) -> List[AgentSummary]:
-        """One summary per agent, the main one first, then in the order they appeared. Empty while no
-        sub-agent has been seen: a summary of the main agent alone would only repeat the table."""
-        by_agent: Dict[Optional[str], List[LiveRow]] = {}
+    def agents(self, always: bool = False) -> List[AgentSummary]:
+        """One summary per agent, the main one first, then in the order they appeared; an agent counts
+        from its first request on. Empty while no sub-agent has been seen, unless `always`: a summary
+        of the main agent alone would only repeat the table."""
+        by_agent: Dict[Optional[str], List[LiveRow]] = {a: [] for a in self.asked}
         for r in self.rows:
             by_agent.setdefault(r.agent, []).append(r)
-        if not any(a and a != MAIN_AGENT for a in by_agent):
+        if not always and not any(a and a != MAIN_AGENT for a in by_agent):
             return []
         out = []
         for agent, rows in sorted(by_agent.items(), key=lambda kv: kv[0] != MAIN_AGENT):  # stable sort
             out.append(AgentSummary(
                 agent=agent,
-                requested=list(dict.fromkeys(r.requested for r in rows if r.requested)),
+                requested=list(dict.fromkeys(m for m in [r.requested for r in rows] + [self.asked.get(agent or "")] if m)),
                 served=list(dict.fromkeys(r.served for r in rows if r.served)),
                 others=sorted({m for r in rows for m in r.other_models()}),
                 responses=len(rows), rerouted=sum(r.verdict() == "REROUTED" for r in rows),
-                overall=self._overall(rows)))
+                overall=self._overall(rows), waiting=agent in self.waiting))
         return out
 
     @staticmethod
@@ -285,8 +300,8 @@ class LiveAggregator:
             return "OK"
         return "NO_DATA"
 
-    def report(self) -> str:
-        lines = [f"codex-routing-detector {cmc.__version__} live monitor", ""]
+    def report(self, title: str = "live monitor") -> str:
+        lines = [f"codex-routing-detector {cmc.__version__} {title}", ""]
         acct = self.account_line()
         if acct:
             lines.append(f"account: {acct}")
@@ -454,6 +469,131 @@ class LiveMonitor:
         if self.ca is not None:
             self.ca.close()
             self.ca = None
+
+
+# ------------------------------------------------------------------ the sub-agent test
+AGENT_TEST_MODEL = "gpt-6.3-astra"  # the first model with the `persistent` effort
+AGENT_TEST_EFFORT = "persistent"
+AGENT_TEST_AGENTS = 2
+AGENT_TEST_TIMEOUT = 180.0
+AGENT_TEST_PROMPT = (
+    "Use your sub-agent tool to spawn exactly two sub-agents named first and second. Do not choose a model for them. "
+    "Tell each: 'Reply with the single word pong and stop. Do nothing else.' Wait for both, then reply with exactly: "
+    "done. Run no commands, read no files and do not look for any follow-up work.")
+
+
+def launch_hidden(cmd: List[str], env: dict, cwd: str) -> subprocess.Popen:
+    """Start `cmd` without a window; nothing it prints is kept."""
+    kw: dict = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {"start_new_session": True}
+    return subprocess.Popen(cmd, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL, **kw)
+
+
+class AgentTest:
+    """One hidden `codex exec` in persistent mode that is asked to spawn sub-agents, watched by the live
+    monitor's proxy. run() blocks until Codex ends, cancel() is called or time runs out. `agg` changes
+    only while `lock` is held, so another thread can draw it meanwhile."""
+
+    def __init__(self, codex: List[str], model: str = AGENT_TEST_MODEL, tier: Optional[str] = None,
+                 launcher: Callable[[List[str], dict, str], subprocess.Popen] = launch_hidden,
+                 timeout: float = AGENT_TEST_TIMEOUT, lock: Optional[threading.RLock] = None,
+                 on_update: Callable[[], None] = lambda: None) -> None:
+        self.model = model
+        self.agg = LiveAggregator()
+        self.notes: List[str] = []
+        self.error: Optional[str] = None  # it could not start at all
+        self.exit_code: Optional[int] = None
+        self.timed_out = False
+        self.running = False
+        self.seconds = 0.0
+        self.timeout = timeout
+        self.lock = lock or threading.RLock()
+        self.on_update = on_update
+        self.monitor: Optional[LiveMonitor] = None
+        self._codex, self._tier, self._launcher = codex, tier, launcher
+        self._cancel = threading.Event()
+
+    @property
+    def cancelled(self) -> bool:
+        return self._cancel.is_set()
+
+    def cancel(self) -> None:
+        self._cancel.set()
+
+    def run(self) -> None:
+        self.running = True
+        t0 = time.time()
+        workdir = tempfile.mkdtemp(prefix="codex-routing-agents-")  # an empty folder: nothing to read or change
+        try:
+            cmd = cmc.build_codex_cmd(self._codex, self.model, AGENT_TEST_EFFORT, self._tier, AGENT_TEST_PROMPT, True)
+            self.monitor = LiveMonitor(self._codex, workdir, cmd[len(self._codex):], launcher=self._launcher)
+            self.monitor.start()
+            while not self.cancelled:
+                if time.time() - t0 > self.timeout:
+                    self.timed_out = True
+                    self.notes.append(f"stopped after {self.timeout:.0f}s: Codex had not finished")
+                    break
+                try:
+                    ev = self.monitor.events.get(timeout=0.2)
+                except queue.Empty:
+                    continue
+                ended = self._take(ev)
+                if ended:  # frames decoded just before the exit still count
+                    while not self.monitor.events.empty():
+                        self._take(self.monitor.events.get_nowait())
+                self.on_update()
+                if ended:
+                    break
+        except Exception as e:
+            self.error = f"{type(e).__name__}: {cmc.redact(str(e))}"
+        finally:
+            if self.monitor is not None:
+                self.monitor.stop()
+            shutil.rmtree(workdir, ignore_errors=True)
+            with self.lock:
+                self.seconds = round(time.time() - t0, 1)
+                self.running = False
+
+    def _take(self, ev: tuple) -> bool:
+        with self.lock:
+            if ev[0] == "message":
+                self.agg.feed(ev[1])
+            elif ev[0] == "ws_open":
+                self.agg.note_hint(ev[1]["conn"], ev[1].get("routing_hint", ""))
+            elif ev[0] == "notice":
+                self.notes.append(ev[1])
+            elif ev[0] == "codex_exit":
+                self.exit_code = ev[1]
+                if ev[1]:
+                    self.notes.append(f"codex exited with code {ev[1]}"
+                                      + ("" if self.agg.rows else " before any model response (not signed in? run `codex login`)"))
+                return True
+        return False
+
+    def sub_agents(self) -> List[AgentSummary]:
+        return [a for a in self.agg.agents() if a.agent and a.agent != MAIN_AGENT]
+
+    def verdict(self) -> str:
+        """REROUTED if any agent got another model (also after a cancel); OK only when the main agent and
+        every sub-agent were answered as requested; NO_AGENTS when no sub-agent appeared, which proves
+        nothing about them; UNSUPPORTED / ERROR / NO_DATA otherwise."""
+        overall = self.agg.overall()
+        if overall == "REROUTED":
+            return overall
+        if self.cancelled:
+            return "CANCELLED"
+        if self.error:
+            return "ERROR"
+        if overall != "OK":
+            return overall
+        if not self.sub_agents():
+            return "NO_AGENTS"
+        fine = all(a.overall == "OK" and (a.agent == MAIN_AGENT or not a.waiting) for a in self.agg.agents())
+        return "OK" if fine else "ERROR"
+
+    def report(self) -> str:
+        head = f"sub-agent test: {self.model}, effort {AGENT_TEST_EFFORT}, {self.verdict()}, {self.seconds}s"
+        return self.agg.report("sub-agent test") + "\n\n" + head + "".join(f"\n{n}" for n in self.notes)
 
 
 # ------------------------------------------------------------------ command line
