@@ -67,6 +67,8 @@ Using sub-agents? Pick **Persistent + sub-agents** at the top of the Check tab. 
 sub-agents in Persistent mode and draws a map of which model answered each one. It costs a few
 times more than a normal check.
 
+![Sub-agent check: the map shows that the second sub-agent was rerouted](docs/screenshot-agents.png)
+
 Want to keep watching while you work? Open **Live monitor** and press **Start monitoring**. A
 Codex window opens, and every reply shows up as a new line. If Codex spawns sub-agents, the
 **Agent** column names them and the same map shows the models each one got.

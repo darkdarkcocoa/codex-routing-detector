@@ -908,6 +908,8 @@ function takeOver() {
 }
 function liveHello() {
   if (crd.onDuty) return;
+  const now = crd.vm.live;
+  if (now.on || now.buddy !== "idle") { takeOver(); say("l-say", t()[BUDDY_LINE[now.buddy]]); return; }  /* already at work */
   /* other web engines play the film without its transparency, on black */
   if (REDUCE_MOTION.matches || !/Chrome\//.test(navigator.userAgent)) { takeOver(); say("l-say", t().buddyHi); return; }
   const at = (ms, f) => sceneTimers.push(setTimeout(f, ms));

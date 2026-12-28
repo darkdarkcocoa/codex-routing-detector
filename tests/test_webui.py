@@ -932,6 +932,8 @@ class MascotPictures(WebUiBase):
             "crd.guidePending = true; selectTab('live'); await wait(3000); look(); closeOverlay(); await wait(1300); look();"
             "selectTab('check'); await wait(400); look();"),
             ["inspector|still||", f"inspector|film||{w['buddyHi']}", "idle|still||"])  # after the first-time guide
+        self.assertEqual(self.guard_scene("crd.vm = BAD; selectTab('live'); await wait(1300); look();"),
+                         [f"bad|still|{w['buddyBad']}|"])  # a window that opens with news skips the hello
         self.assertEqual(self.guard_scene("selectTab('live'); await wait(400); look();", "--force-prefers-reduced-motion"),
                          [f"idle|still|{w['buddyHi']}|"])  # no scene when motion is turned down
 

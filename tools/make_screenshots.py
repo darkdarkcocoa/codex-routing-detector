@@ -1,8 +1,8 @@
 """Render the README screenshots (docs/screenshot*.png, 1240x1005) with headless Edge.
 
 The window's own page is loaded with a stand-in for pywebview's API (webui.preview_page) that hands it a
-view model from a real WebApp in --fake mode: the bundled fixture runs for the check tab, the made-up
---fake-live responses for the live tab. Nothing is sent to OpenAI. Windows only (Edge)."""
+view model from a real WebApp in --fake mode: the bundled fixture runs for the check tab, made-up
+responses for the sub-agent check and the live tab. Nothing is sent to OpenAI. Windows only (Edge)."""
 import os
 import shutil
 import subprocess
@@ -75,6 +75,10 @@ def main() -> None:
                 app.stop_live()
                 wait(lambda: not app.build_vm()["live"]["on"])
                 data["vm"] = app.build_vm()
+                app.set_option("mode", "agents")
+                app.start_check(confirm=False)
+                wait(lambda: app.build_vm()["check"]["phase"] == "done", 60)
+                shot(work, dict(data, vm=app.build_vm()), f"screenshot-agents{suffix}.png")
                 if not suffix:  # the guide is shown once, in English, in docs/DEVELOPMENT.md
                     shot(work, data, "screenshot-guide.png", "selectTab('live'); showGuide();")
             finally:
