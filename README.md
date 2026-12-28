@@ -28,7 +28,7 @@
 
 <p align="center">
   <a href="https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=ko"><img src="docs/intro/preview.webp" width="800" alt="Watch the one-minute tour: the inspector checks, then the lookout takes over the live monitor"></a><br>
-  <sub>🎬 <b>The one-minute tour</b> · click to watch with sound<br>🎙️ English, 日本語, 中文 voices · 💬 한국어, English, 日本語, 中文 subtitles</sub>
+  <sub>🎬 <b>The one-minute tour</b> · click to watch with sound<br>🎙️ English, 日本語 voices · 💬 한국어, English, 日本語 subtitles</sub>
 </p>
 
 ## ✨ What it does

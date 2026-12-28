@@ -3,18 +3,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Codex Routing Detector: the one-minute tour</title>
-<meta name="description" content="Which model really answered your Codex request? A one-minute tour with English, Japanese and Chinese voices and four subtitles.">
+<meta name="description" content="Which model really answered your Codex request? A one-minute tour with English and Japanese voices and Korean, English and Japanese subtitles.">
 <link rel="icon" href="../mascot.png">
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;padding:30px 18px 44px;color:#f1f2ff;font:16px/1.55 "Segoe UI","Malgun Gothic","Hiragino Sans","Microsoft YaHei",system-ui,sans-serif;
+body{margin:0;min-height:100vh;padding:30px 18px 44px;color:#f1f2ff;font:16px/1.55 "Segoe UI","Malgun Gothic","Hiragino Sans",system-ui,sans-serif;
  background:radial-gradient(900px 600px at 5% -10%,#36277a 0,transparent 65%),radial-gradient(900px 600px at 105% 110%,#4a1c3c 0,transparent 60%),#0d1024 fixed}
 main{max-width:1040px;margin:auto}
 header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
 header img{width:62px;height:62px;object-fit:cover;object-position:top;border-radius:18px;background:#232850;border:1px solid #6d73b866}
 h1{font-size:25px;line-height:1.2;margin:0}header p{margin:3px 0 0;color:#b6bce2}
 video{display:block;width:100%;aspect-ratio:16/9;border-radius:20px;background:#0b0e20;border:1px solid #6d73b855;box-shadow:0 24px 60px #0008}
-video::cue{font-family:"Segoe UI","Malgun Gothic","Hiragino Sans","Microsoft YaHei",sans-serif;background:rgba(8,10,26,.82);color:#fff}
+video::cue{font-family:"Segoe UI","Malgun Gothic","Hiragino Sans",sans-serif;background:rgba(8,10,26,.82);color:#fff}
 .pick{display:grid;grid-template-columns:auto 1fr;gap:12px 18px;align-items:center;margin-top:18px;padding:16px 20px;border-radius:18px;background:#181c3dd9;border:1px solid #6d73b844}
 .pick b{font-weight:600;color:#c9ceee;white-space:nowrap}
 .set{display:flex;flex-wrap:wrap;gap:8px}
@@ -41,8 +41,8 @@ footer span{flex:1 1 300px}
 <script>
 /* One film per voice (the same picture, every line at the same moment), so changing the voice keeps the place.
    Real <track> subtitles: they also work in full screen and in the player's own menu. */
-const NAMES = {ko: "한국어", en: "English", ja: "日本語", zh: "中文", off: "Off"};
-const VOICES = ["en", "ja", "zh"], SUBS = ["ko", "en", "ja", "zh", "off"];
+const NAMES = {ko: "한국어", en: "English", ja: "日本語", off: "Off"};
+const VOICES = ["en", "ja"], SUBS = ["ko", "en", "ja", "off"];
 const v = document.getElementById("v"), asked = new URLSearchParams(location.search);
 let voice = VOICES.includes(asked.get("voice")) ? asked.get("voice") : "en";
 let sub = SUBS.includes(asked.get("sub")) ? asked.get("sub") : "ko";
