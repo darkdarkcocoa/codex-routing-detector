@@ -9,7 +9,7 @@
 
 <p align="center">
   <b>You called <code>gpt-6.3-astra</code>… but who actually answered? 🔍</b><br>
-  <sub>A tiny Windows app whose inspector peeks through her magnifying glass and tells you the truth.</sub>
+  <sub>A tiny Windows app where an inspector and a sailor find out the truth for you.</sub>
 </p>
 
 <p align="center">
@@ -21,16 +21,34 @@
 
 <p align="center">
   <a href="https://github.com/darkdarkcocoa/codex-routing-detector/releases/latest"><b>⬇️ Download</b></a> ·
+  <a href="https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=en">🎬 Watch the tour</a> ·
   <a href="README.ko.md">🇰🇷 한국어</a> ·
   <a href="#faq">💬 FAQ</a>
 </p>
 
-![Codex Routing Detector after a check](docs/screenshot.png)
+<p align="center">
+  <a href="https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=ko"><img src="docs/intro/preview.webp" width="800" alt="Watch the one-minute tour: the inspector checks, then the lookout takes over the live monitor"></a><br>
+  <sub>🎬 <b>The one-minute tour</b> · click the picture to watch it with sound</sub>
+</p>
+
+<div align="center">
+
+| 🎙️ Voice \ 💬 Subtitles | 한국어 | English | 日本語 | 中文 |
+|:-:|:-:|:-:|:-:|:-:|
+| **English** | [▶ 한국어](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=ko) | [▶ English](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=en) | [▶ 日本語](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=ja) | [▶ 中文](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=zh) |
+| **日本語** | [▶ 한국어](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=ja&sub=ko) | [▶ English](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=ja&sub=en) | [▶ 日本語](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=ja&sub=ja) | [▶ 中文](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=ja&sub=zh) |
+| **中文** | [▶ 한국어](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=zh&sub=ko) | [▶ English](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=zh&sub=en) | [▶ 日本語](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=zh&sub=ja) | [▶ 中文](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=zh&sub=zh) |
+
+<sub>You can also switch both under the player while it plays.</sub>
+
+</div>
 
 ## ✨ What it does
 
 Codex always *says* it's using the model you picked. This app asks the **server** instead, and
 shows you in one friendly sentence which model you called and which one really replied.
+
+![Codex Routing Detector after a check](docs/screenshot.png)
 
 | | | |
 |:-:|---|---|
@@ -39,9 +57,22 @@ shows you in one friendly sentence which model you called and which one really r
 | <img src="docs/mood-error.png" width="44"> | **Needs a look** 💛 | Your plan lacks that model, or the server was busy. Try again in a bit. |
 
 - 🔍 **Check**: one button, about 30 seconds, one clear answer.
-- 👀 **Live monitor**: watches your own Codex CLI session as you work, reply by reply, at no extra cost.
+- 🗺️ **Sub-agent map**: see at a glance which model each sub-agent really got.
+- 🔭 **Live monitor**: watches your own Codex CLI session as you work, reply by reply, at no extra cost.
 - 🔒 **Stays on your computer**: no prompts or answers are saved, and the only outside call is a
   release check.
+
+## 👭 Meet the crew
+
+**The mint inspector** 🔍 runs your checks. She peeks, she sniffs around, and she does not like switcheroos.
+
+<img src="docs/mascot-moods.png" alt="The inspector's four moods: All good, Rerouted, Needs a look, Nothing yet">
+
+**The lookout** 🔭 stands watch on the live monitor. She'll leap in, clap hands with the inspector and take over:
+*"You can count on me!"*
+
+<p align="center"><img src="docs/guard-change.webp" width="800" alt="The lookout leaps in, the two talk, clap hands and swap places"></p>
+<img src="docs/lookout-moods.png" alt="The lookout's five moods: Off duty, On watch, All clear, Rerouted!, Hmm?">
 
 ## 📦 Install
 
@@ -230,8 +261,9 @@ Each prints the served model for the warm-up and for the turn.
 
 ## 💜 Credits
 
-- The mint inspector was drawn with NovelAI Diffusion V5 and brought to life by
-  [`tools/make_idle_loop.py`](tools/make_idle_loop.py); see [`art/`](art/README.md).
+- The mint inspector and the lookout were drawn with NovelAI Diffusion V5, and their change of guard was
+  animated with MiniMax H3; see [`art/`](art/README.md).
+- The tour's voice is Sera, a synthetic voice made with Fish Audio S3 Pro.
 - Fonts: NanumSquareRound, JetBrains Mono and Fredoka, under the SIL Open Font License 1.1
   ([notices](docs/FONT-LICENSES.txt)).
 - Building, tests and design notes: [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).

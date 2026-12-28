@@ -9,7 +9,7 @@
 
 <p align="center">
   <b><code>gpt-6.3-astra</code>를 불렀는데… 정말 그 모델이 대답했을까요? 🔍</b><br>
-  <sub>수사관이 돋보기로 들여다보고 진짜 대답한 모델을 알려 주는 작은 Windows 앱이에요.</sub>
+  <sub>민트 수사관과 항해 캐릭터가 진짜 대답한 모델을 찾아 주는 작은 Windows 앱이에요.</sub>
 </p>
 
 <p align="center">
@@ -21,16 +21,34 @@
 
 <p align="center">
   <a href="https://github.com/darkdarkcocoa/codex-routing-detector/releases/latest"><b>⬇️ 다운로드</b></a> ·
+  <a href="https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=ko">🎬 소개 영상</a> ·
   <a href="README.md">🇺🇸 English</a> ·
   <a href="#faq">💬 자주 묻는 질문</a>
 </p>
 
-![검사 후의 Codex Routing Detector 창](docs/screenshot-ko.png)
+<p align="center">
+  <a href="https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=ko"><img src="docs/intro/preview.webp" width="800" alt="1분 소개 영상 보기: 수사관이 검사하고, 항해 캐릭터가 라이브 모니터를 이어받아요"></a><br>
+  <sub>🎬 <b>1분 소개 영상</b> · 그림을 누르면 소리와 함께 볼 수 있어요</sub>
+</p>
+
+<div align="center">
+
+| 🎙️ 음성 \ 💬 자막 | 한국어 | English | 日本語 | 中文 |
+|:-:|:-:|:-:|:-:|:-:|
+| **English** | [▶ 한국어](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=ko) | [▶ English](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=en) | [▶ 日本語](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=ja) | [▶ 中文](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=zh) |
+| **日本語** | [▶ 한국어](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=ja&sub=ko) | [▶ English](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=ja&sub=en) | [▶ 日本語](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=ja&sub=ja) | [▶ 中文](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=ja&sub=zh) |
+| **中文** | [▶ 한국어](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=zh&sub=ko) | [▶ English](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=zh&sub=en) | [▶ 日本語](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=zh&sub=ja) | [▶ 中文](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=zh&sub=zh) |
+
+<sub>보는 도중에도 플레이어 아래에서 음성과 자막을 바꿀 수 있어요.</sub>
+
+</div>
 
 ## ✨ 이런 걸 해요
 
 Codex는 언제나 내가 고른 모델을 쓰고 있다고 *말해요*. 이 앱은 그 말 대신 **서버**에게 직접
 물어보고, 어떤 모델을 불렀고 실제로는 누가 대답했는지 한 문장으로 알려 드려요.
+
+![검사 후의 Codex Routing Detector 창](docs/screenshot-ko.png)
 
 | | | |
 |:-:|---|---|
@@ -39,8 +57,21 @@ Codex는 언제나 내가 고른 모델을 쓰고 있다고 *말해요*. 이 앱
 | <img src="docs/mood-error.png" width="44"> | **확인 필요** 💛 | 요금제에 없는 모델이거나 서버가 바빴어요. 조금 뒤에 다시 해 보세요. |
 
 - 🔍 **검사**: 버튼 한 번, 30초쯤 기다리면 답이 나와요.
-- 👀 **라이브 모니터**: 내가 Codex CLI로 작업하는 동안 응답 하나하나를 옆에서 지켜봐요. 추가 비용은 없어요.
+- 🗺️ **서브에이전트 지도**: 서브에이전트마다 실제로 어떤 모델이 대답했는지 한눈에 보여요.
+- 🔭 **라이브 모니터**: 내가 Codex CLI로 작업하는 동안 응답 하나하나를 옆에서 지켜봐요. 추가 비용은 없어요.
 - 🔒 **내 컴퓨터에만 남아요**: 프롬프트와 답변은 저장하지 않고, 밖으로 나가는 건 새 버전 확인 한 번뿐이에요.
+
+## 👭 둘을 소개할게요
+
+🔍 **민트 수사관**은 검사를 맡아요. 돋보기로 살피고, 냄새를 맡고, 바꿔치기는 절대 못 참아요.
+
+<img src="docs/mascot-moods.png" alt="수사관의 표정 4가지: 정상, 바꿔치기, 확인 필요, 아직 없음">
+
+🔭 **항해 캐릭터**는 라이브 모니터에서 망을 봐요. 폴짝 뛰어들어 와 수사관과 손뼉을 치고 자리를 이어받아요.
+*"맡겨만 주세요!"*
+
+<p align="center"><img src="docs/guard-change.webp" width="800" alt="항해 캐릭터가 뛰어 들어와 이야기를 나누고, 손뼉을 치고, 자리를 바꿔요"></p>
+<img src="docs/lookout-moods.png" alt="항해 캐릭터의 표정 5가지: 쉬는 중, 감시 중, 이상 무, 바꿔치기 발견, 갸웃">
 
 ## 📦 설치
 
@@ -227,8 +258,9 @@ RUST_LOG='tungstenite::protocol=trace,tungstenite::protocol::frame=off' codex ex
 
 ## 💜 만든 것들
 
-- 민트 수사관은 NovelAI Diffusion V5로 그렸고,
-  [`tools/make_idle_loop.py`](tools/make_idle_loop.py)로 움직이게 했어요. 자세한 건 [`art/`](art/README.md)에 있어요.
+- 민트 수사관과 항해 캐릭터는 NovelAI Diffusion V5로 그렸고, 교대 장면은 MiniMax H3로 움직이게 했어요.
+  자세한 건 [`art/`](art/README.md)에 있어요.
+- 소개 영상의 목소리는 Fish Audio S3 Pro로 만든 합성 음성 '세라'예요.
 - 폰트: 나눔스퀘어라운드, JetBrains Mono, Fredoka. 모두 SIL 오픈 폰트 라이선스 1.1이에요([저작권 안내](docs/FONT-LICENSES.txt)).
 - 빌드, 테스트, 디자인 메모: [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)
 - [MIT 라이선스](LICENSE)

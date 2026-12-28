@@ -1,0 +1,75 @@
+<!doctype html><meta charset="utf-8"><title>intro stage</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1280px;height:720px;overflow:hidden;background:#0d1024;color:#f4f5ff;font-family:"Segoe UI",sans-serif}
+#app{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:50% 40%;transition:transform 1.1s cubic-bezier(.4,0,.2,1)}
+.card{position:absolute;inset:0;opacity:0;transition:opacity .45s;pointer-events:none;overflow:hidden;
+ background:radial-gradient(900px 600px at 8% -5%,#33246e 0,transparent 65%),radial-gradient(900px 600px at 105% 110%,#4a1c3c 0,transparent 60%),#0d1024}
+.card.on{opacity:1;z-index:3}
+#tag{position:absolute;left:22px;bottom:18px;padding:5px 13px;border-radius:99px;background:#0b0e20d9;border:1px solid #6d73b866;color:#b9bfe4;font-size:15px}
+.card::before{content:"";position:absolute;inset:0;background-image:radial-gradient(#fff9 1px,transparent 1.6px),radial-gradient(#bdb4ff88 1px,transparent 1.5px);background-size:190px 170px,130px 210px;background-position:20px 40px,90px 120px;opacity:.35}
+.girl{position:absolute;-webkit-mask-image:linear-gradient(#000 78%,transparent 99%);filter:drop-shadow(0 18px 30px #0009);animation:bob 3.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-9px)}}
+.ring{position:absolute;border-radius:50%;border:2px solid #a78bfa66;box-shadow:0 0 90px #7c5cff55,inset 0 0 70px #7c5cff33}
+.box{position:absolute;padding:20px 28px;border-radius:20px;background:#1b1f42e8;border:1px solid #6d73b855;box-shadow:0 14px 40px #0007}
+.box small{display:block;font-size:19px;color:#aeb4dc;margin-bottom:5px}
+.box b{font:700 32px "Cascadia Mono",Consolas,monospace}
+.pop{opacity:0;transform:translateY(18px) scale(.94);transition:.5s cubic-bezier(.2,1.5,.4,1)}
+.go .pop{opacity:1;transform:none}
+.d1{transition-delay:.25s}.d2{transition-delay:1.1s}.d3{transition-delay:2.6s}.d4{transition-delay:3.4s}
+h1{position:absolute;font-size:52px;font-weight:800;letter-spacing:-.5px;line-height:1.18}
+.sub{position:absolute;font-size:25px;color:#c3c8ea}
+.arrow{position:absolute;font-size:50px;color:#8b7bff}
+.q{color:#ffd76a}.green{color:#3ee6a0}
+.pill{display:inline-block;margin:0 10px 0 0;padding:9px 20px;border-radius:99px;background:#7c5cff2e;border:1px solid #a78bfa88;font-size:22px;font-weight:600;color:#d9d2ff}
+#cur{pointer-events:none;position:absolute;left:0;top:0;z-index:9;opacity:0;transition:opacity .3s}
+</style>
+<iframe id="app"></iframe>
+<div id="tag">Sample data</div>
+
+<div class="card" id="k-ask">
+  <div class="ring" style="left:92px;top:104px;width:420px;height:420px"></div>
+  <img class="girl" src="../source/mascot.png" style="left:110px;top:112px;width:384px">
+  <div class="box pop d1" style="left:590px;top:148px;width:560px"><small>You called</small><b>gpt-6.3-astra</b></div>
+  <div class="arrow pop d2" style="left:840px;top:262px">↓</div>
+  <div class="box pop d3" style="left:590px;top:348px;width:560px;border-color:#ffd76a88"><small>Who really answered?</small><b class="q">? ? ?</b></div>
+</div>
+
+<div class="card" id="k-server">
+  <div class="box pop d1" style="left:80px;top:190px;width:340px"><small>Codex says</small><b style="font-size:27px">gpt-6.3-astra</b><small style="margin:10px 0 0">the model you picked</small></div>
+  <div class="ring" style="left:462px;top:132px;width:356px;height:356px"></div>
+  <img class="girl" src="../source/mood_error.png" style="left:470px;top:150px;width:340px;-webkit-mask-image:linear-gradient(#000 78%,transparent 99%),linear-gradient(90deg,#000 82%,transparent 99%);-webkit-mask-composite:source-in">
+  <div class="arrow pop d3" style="left:812px;top:250px">→</div>
+  <div class="box pop d3" style="left:880px;top:190px;width:330px;border-color:#3ee6a088"><small>The server's own reply</small><b style="font-size:27px" class="green">"model": …</b><small style="margin:10px 0 0">the one that really ran</small></div>
+</div>
+
+<div class="card" id="k-private">
+  <div class="ring" style="left:92px;top:104px;width:420px;height:420px;border-color:#3ee6a066;box-shadow:0 0 90px #3ee6a044"></div>
+  <img class="girl" src="../source/mood_ok.png" style="left:110px;top:112px;width:384px">
+  <h1 class="pop" style="left:590px;top:190px">🔒 Prompts and answers<br>are never saved</h1>
+  <p class="sub pop d2" style="left:594px;top:340px;width:560px">The app only reads which model answered,<br>right on your own computer.</p>
+</div>
+
+<div class="card" id="k-bye">
+  <img class="girl" src="../source/mascot.png" style="left:20px;top:236px;width:360px">
+  <img class="girl" src="../source/lookout_ok.png" style="right:8px;top:232px;width:400px;animation-delay:-1.7s">
+  <h1 class="pop" style="left:0;right:0;top:92px;text-align:center;font-size:62px">Codex Routing Detector</h1>
+  <p class="sub pop d1" style="left:0;right:0;top:184px;text-align:center">Which model really answered?</p>
+  <p class="pop d2" style="position:absolute;left:0;right:0;top:272px;text-align:center"><span class="pill">Free</span><span class="pill">Open source</span><span class="pill" style="margin:0">Windows</span></p>
+  <p class="sub pop d3" style="left:0;right:0;top:372px;text-align:center;font-size:23px">github.com/darkdarkcocoa<br><b style="color:#fff;font-size:27px">codex-routing-detector</b></p>
+</div>
+
+<svg id="cur" width="30" height="35" viewBox="0 0 26 30"><path d="M2 2v22l6-5 4 9 4-2-4-9h8z" fill="#fff" stroke="#111" stroke-width="2"/></svg>
+<script>
+const $=(i)=>document.getElementById(i);
+let shown=null;
+function card(id){  /* the next card fades in over the last one, so the window never shines through */
+  const old=shown; shown=id?$(id):null;
+  if(shown){shown.classList.add("on");requestAnimationFrame(()=>shown.classList.add("go"));}
+  if(old){old.style.zIndex=2;setTimeout(()=>old.classList.remove("on"),shown?480:0);}
+  $("cur").style.opacity=id?0:1;
+}
+function cur(x,y){$("cur").style.transform=`translate(${x}px,${y}px)`;}
+function ping(x,y){const r=document.createElement("div");r.style.cssText=`position:absolute;left:${x-22}px;top:${y-22}px;width:44px;height:44px;border-radius:50%;border:3px solid #ffd76a;z-index:8;pointer-events:none`;document.body.append(r);r.animate([{transform:"scale(.2)",opacity:1},{transform:"scale(1.4)",opacity:0}],{duration:520}).onfinish=()=>r.remove();}
+function cam(z){$("app").style.transform=`scale(${z})`;}
+</script>

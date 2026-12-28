@@ -1,0 +1,74 @@
+[
+ {
+  "id": "ask",
+  "style": "doubt",
+  "en": "You called GPT-6.3 Astra. But who really answered?",
+  "ja": "GPT-6.3 Astraを呼んだはずなのに、本当に答えたのは誰？",
+  "zh": "你叫的是 GPT-6.3 Astra。可真正回答你的，是谁呢？",
+  "ko": "GPT-6.3 Astra를 불렀는데… 정말 그 모델이 대답했을까요?"
+ },
+ {
+  "id": "server",
+  "style": "friend",
+  "en": "Codex only shows the model you picked. So our little inspector asks the server instead.",
+  "ja": "Codexに出るのは、自分で選んだモデルだけ。だから、小さな探偵さんがサーバーに直接聞いちゃいます。",
+  "zh": "Codex 只会显示你选的模型。所以，我们的小侦探会直接去问服务器。",
+  "ko": "Codex는 내가 고른 모델만 보여 줘요. 그래서 꼬마 수사관이 서버에 직접 물어봐요."
+ },
+ {
+  "id": "good",
+  "style": "warm",
+  "en": "Press Check, wait a moment, and there it is. All good!",
+  "ja": "チェックを押して、ちょっと待つだけ。はい、異常なし！",
+  "zh": "点一下检查，稍等片刻，结果就出来啦。一切正常！",
+  "ko": "검사 버튼을 누르고 잠깐만 기다리면… 짠, 정상이에요!"
+ },
+ {
+  "id": "caught",
+  "style": "amused",
+  "en": "And if another model sneaks in? She catches it red-handed!",
+  "ja": "もし別のモデルがこっそり入れ替わっていたら？ その場で捕まえます！",
+  "zh": "要是有别的模型偷偷顶替呢？当场抓住！",
+  "ko": "다른 모델이 슬쩍 끼어들면요? 현장에서 딱 잡아내요!"
+ },
+ {
+  "id": "map",
+  "style": "teach",
+  "en": "Working with sub-agents? This map shows which model each one really got.",
+  "ja": "サブエージェントを使っているなら、このマップで、それぞれに答えたモデルがひと目でわかります。",
+  "zh": "在用子智能体吗？这张地图会告诉你，每一个背后到底是哪个模型。",
+  "ko": "서브에이전트를 쓴다면, 누구에게 어떤 모델이 대답했는지 지도로 보여 줘요."
+ },
+ {
+  "id": "meet",
+  "style": "hello",
+  "en": "And for the live monitor... meet the lookout!",
+  "ja": "そしてライブモニターは……見張り番の出番です！",
+  "zh": "至于实时监控嘛……瞭望员，登场！",
+  "ko": "그리고 라이브 모니터는… 망보기 선원이 맡아요!"
+ },
+ {
+  "id": "watch",
+  "style": "friend",
+  "en": "She opens a Codex window, and watches every reply while you work.",
+  "ja": "Codexのウィンドウを開いて、作業中の返事をひとつ残らず見張ります。",
+  "zh": "她会打开一个 Codex 窗口，在你工作时盯住每一条回复。",
+  "ko": "Codex 창을 열어 주고, 작업하는 동안 응답을 하나하나 지켜봐요."
+ },
+ {
+  "id": "private",
+  "style": "soft",
+  "en": "And your prompts and answers? Never saved.",
+  "ja": "プロンプトも回答も、保存しません。ご安心を。",
+  "zh": "你的提示词和回答，都不会被保存，放心吧。",
+  "ko": "프롬프트와 답변은 저장하지 않으니 안심하세요."
+ },
+ {
+  "id": "bye",
+  "style": "smile",
+  "en": "It's free and open source, for Windows. Come and meet them on GitHub!",
+  "ja": "Windows向け、無料のオープンソースです。GitHubで待ってますね！",
+  "zh": "免费开源，支持 Windows。来 GitHub 找她们玩吧！",
+  "ko": "Windows용 무료 오픈소스예요. GitHub에서 만나요!"
+ }
+]

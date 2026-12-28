@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Codex Routing Detector: the one-minute tour</title>
+<meta name="description" content="Which model really answered your Codex request? A one-minute tour with English, Japanese and Chinese voices and four subtitles.">
+<link rel="icon" href="../mascot.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:30px 18px 44px;color:#f1f2ff;font:16px/1.55 "Segoe UI","Malgun Gothic","Hiragino Sans","Microsoft YaHei",system-ui,sans-serif;
+ background:radial-gradient(900px 600px at 5% -10%,#36277a 0,transparent 65%),radial-gradient(900px 600px at 105% 110%,#4a1c3c 0,transparent 60%),#0d1024 fixed}
+main{max-width:1040px;margin:auto}
+header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+header img{width:62px;height:62px;object-fit:cover;object-position:top;border-radius:18px;background:#232850;border:1px solid #6d73b866}
+h1{font-size:25px;line-height:1.2;margin:0}header p{margin:3px 0 0;color:#b6bce2}
+video{display:block;width:100%;aspect-ratio:16/9;border-radius:20px;background:#0b0e20;border:1px solid #6d73b855;box-shadow:0 24px 60px #0008}
+video::cue{font-family:"Segoe UI","Malgun Gothic","Hiragino Sans","Microsoft YaHei",sans-serif;background:rgba(8,10,26,.82);color:#fff}
+.pick{display:grid;grid-template-columns:auto 1fr;gap:12px 18px;align-items:center;margin-top:18px;padding:16px 20px;border-radius:18px;background:#181c3dd9;border:1px solid #6d73b844}
+.pick b{font-weight:600;color:#c9ceee;white-space:nowrap}
+.set{display:flex;flex-wrap:wrap;gap:8px}
+button,.go{font:inherit;font-weight:600;color:#dfe2ff;background:#272c58;border:1px solid #6d73b866;border-radius:99px;padding:8px 18px;min-height:42px;cursor:pointer;text-decoration:none}
+button:hover,.go:hover{background:#333a72}
+button:focus-visible,.go:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
+button[aria-pressed=true]{background:linear-gradient(135deg,#7d6bff,#c46bff);border-color:transparent;color:#fff}
+footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:20px;color:#aab0d8;font-size:14px}
+footer span{flex:1 1 300px}
+.go{display:inline-flex;align-items:center}
+@media(max-width:560px){.pick{grid-template-columns:1fr;gap:8px}.pick .set{margin-bottom:6px}}
+</style>
+<main>
+  <header><img src="../mascot.png" alt=""><div><h1>Codex Routing Detector</h1><p>The one-minute tour. Pick a voice and subtitles, even while it plays.</p></div></header>
+  <video id="v" controls playsinline preload="auto" poster="poster.jpg"></video>
+  <div class="pick">
+    <b id="lv">🎙️ Voice</b><div class="set" id="voice" role="group" aria-labelledby="lv"></div>
+    <b id="ls">💬 Subtitles</b><div class="set" id="sub" role="group" aria-labelledby="ls"></div>
+  </div>
+  <footer><span>The app's own window with sample data. The voices are synthetic (Fish Audio S3 Pro).</span>
+    <a class="go" href="https://github.com/darkdarkcocoa/codex-routing-detector">GitHub</a>
+    <a class="go" href="https://github.com/darkdarkcocoa/codex-routing-detector/releases/latest">⬇️ Download</a></footer>
+</main>
+<script>
+/* One film per voice (the same picture, every line at the same moment), so changing the voice keeps the place.
+   Real <track> subtitles: they also work in full screen and in the player's own menu. */
+const NAMES = {ko: "한국어", en: "English", ja: "日本語", zh: "中文", off: "Off"};
+const VOICES = ["en", "ja", "zh"], SUBS = ["ko", "en", "ja", "zh", "off"];
+const v = document.getElementById("v"), asked = new URLSearchParams(location.search);
+let voice = VOICES.includes(asked.get("voice")) ? asked.get("voice") : "en";
+let sub = SUBS.includes(asked.get("sub")) ? asked.get("sub") : "ko";
+for (const id of SUBS.slice(0, -1)) {
+  const t = document.createElement("track");
+  t.kind = "subtitles"; t.srclang = id; t.label = NAMES[id]; t.src = `subtitles-${id}.vtt`;
+  v.append(t);
+}
+function row(where, ids, choose) {
+  for (const id of ids) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = NAMES[id]; b.dataset.id = id; if (id !== "off") b.lang = id;
+    b.onclick = () => choose(id);
+    document.getElementById(where).append(b);
+  }
+}
+function show() {
+  for (const [where, id] of [["voice", voice], ["sub", sub]])
+    for (const b of document.getElementById(where).children) b.setAttribute("aria-pressed", b.dataset.id === id);
+  history.replaceState(null, "", `?voice=${voice}&sub=${sub}`);
+}
+function setSub(id) {
+  sub = id;
+  for (const t of v.textTracks) { const mode = t.language === id ? "showing" : "disabled"; if (t.mode !== mode) t.mode = mode; }
+  show();
+}
+function setVoice(id) {
+  if (id === voice) return;
+  const at = v.currentTime, playing = !v.paused && !v.ended, speed = v.playbackRate;
+  voice = id;
+  v.src = `intro-${id}.mp4`;
+  v.addEventListener("loadedmetadata", () => { v.currentTime = at; v.playbackRate = speed; if (playing) v.play(); }, {once: true});
+  show();
+}
+row("voice", VOICES, setVoice); row("sub", SUBS, setSub);
+/* a browser turns on the reader's own language by itself whenever a film loads: put the choice back,
+   and only after that listen to the player's own subtitle menu */
+let settled = false, timer = 0;
+v.addEventListener("loadstart", () => { settled = false; clearTimeout(timer); });
+v.addEventListener("loadeddata", () => { setSub(sub); timer = setTimeout(() => { setSub(sub); settled = true; }, 300); });
+v.src = `intro-${voice}.mp4`;
+setSub(sub);
+v.textTracks.addEventListener("change", () => {
+  if (!settled) return;
+  const on = [...v.textTracks].find((t) => t.mode === "showing");
+  const now = on ? on.language : "off";
+  if (now !== sub) { sub = now; show(); }
+});
+</script>
+</html>
