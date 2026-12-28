@@ -260,7 +260,6 @@ RUST_LOG='tungstenite::protocol=trace,tungstenite::protocol::frame=off' codex ex
 
 - 민트 수사관과 항해 캐릭터는 NovelAI Diffusion V5로 그렸고, 교대 장면은 MiniMax H3로 움직이게 했어요.
   자세한 건 [`art/`](art/README.md)에 있어요.
-- 소개 영상의 목소리는 Fish Audio S3 Pro로 만든 합성 음성 '세라'예요.
 - 폰트: 나눔스퀘어라운드, JetBrains Mono, Fredoka. 모두 SIL 오픈 폰트 라이선스 1.1이에요([저작권 안내](docs/FONT-LICENSES.txt)).
 - 빌드, 테스트, 디자인 메모: [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)
 - [MIT 라이선스](LICENSE)

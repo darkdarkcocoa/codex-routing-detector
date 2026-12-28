@@ -4,7 +4,7 @@
 Usage: python tools/make_intro_video.py VOICES [--work DIR [--mux-only]]
 
 VOICES is a folder with one 48 kHz WAV per line and language, `<en|ja|zh>_<line id>.wav`, read from
-art/intro/script.json (see art/README.md; the voice sample itself is not in the repository).
+art/intro/script.json (see art/README.md; the voice files are not in the repository).
 The picture is the window's own page in --fake mode, inside art/intro/stage.html, recorded in headless
 Edge: sample data only, nothing is sent anywhere. All voices share one picture, so every line starts
 at the same moment in each language. Needs Playwright, Pillow, numpy, soundfile and ffmpeg. Windows only.

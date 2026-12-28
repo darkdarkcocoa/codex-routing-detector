@@ -263,7 +263,6 @@ Each prints the served model for the warm-up and for the turn.
 
 - The mint inspector and the lookout were drawn with NovelAI Diffusion V5, and their change of guard was
   animated with MiniMax H3; see [`art/`](art/README.md).
-- The tour's voice is Sera, a synthetic voice made with Fish Audio S3 Pro.
 - Fonts: NanumSquareRound, JetBrains Mono and Fredoka, under the SIL Open Font License 1.1
   ([notices](docs/FONT-LICENSES.txt)).
 - Building, tests and design notes: [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).

@@ -83,10 +83,8 @@ The tools need Pillow and numpy; `tools/cut_white.py` also needs rembg and scipy
    `python tools/make_screenshots.py` and `python tools/make_social_preview.py` redraw the README
    screenshots and the social preview card.
 6. **One-minute tour**: `intro/script.json` holds the nine lines in four languages and the way each is spoken, and
-   `intro/stage.html` the cards around the window. The English, Japanese and Chinese lines were read by Sera, a
-   synthetic voice, with Fish Audio S3 Pro (`s3-pro-free`); each was transcribed again and compared with the script.
-   Her voice sample and the separate recordings are not kept in the repository. Every line starts at the same moment
-   in all three voices, so one picture and one set of subtitles fit them all:
+   `intro/stage.html` the cards around the window. The separate voice files are not kept in the repository. Every line
+   starts at the same moment in all three voices, so one picture and one set of subtitles fit them all:
 
    ```
    python tools/make_intro_video.py VOICES
