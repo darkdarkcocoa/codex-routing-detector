@@ -1,5 +1,12 @@
 [
  {
+  "id": "hi",
+  "style": "hello",
+  "en": "Hi, everyone! Hello, hello! Got a minute?",
+  "ja": "みんな〜、やっほー！ ちょっとだけ見ていってね！",
+  "ko": "여러분, 안녕 안녕~! 잠깐만 보고 가요!"
+ },
+ {
   "id": "ask",
   "style": "doubt",
   "en": "You called GPT-6.3 Astra. But who really answered?",

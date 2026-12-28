@@ -10,6 +10,14 @@ body{width:1280px;height:720px;overflow:hidden;background:#0d1024;color:#f4f5ff;
 .card::before{content:"";position:absolute;inset:0;background-image:radial-gradient(#fff9 1px,transparent 1.6px),radial-gradient(#bdb4ff88 1px,transparent 1.5px);background-size:190px 170px,130px 210px;background-position:20px 40px,90px 120px;opacity:.35}
 .girl{position:absolute;-webkit-mask-image:linear-gradient(#000 78%,transparent 99%);filter:drop-shadow(0 18px 30px #0009);animation:bob 3.4s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-9px)}}
+.jump{position:absolute;opacity:0;transform:translateY(330px) scale(.9)}
+.go .jump{animation:jump .75s .15s cubic-bezier(.2,1.55,.4,1) forwards}.go .late{animation-delay:.5s}
+@keyframes jump{30%{opacity:1}to{opacity:1;transform:none}}
+.jump .girl{position:static;transform-origin:50% 100%}.wave{animation:wave 1.1s ease-in-out infinite}
+@keyframes wave{0%,100%{transform:rotate(-2.4deg)}50%{transform:rotate(2.4deg) translateY(-8px)}}
+.say{position:absolute;padding:14px 26px;background:#fff;color:#1d2450;font-size:31px;font-weight:800;box-shadow:0 14px 34px #0008;opacity:0;transform:scale(.4)}
+.go .say{animation:say .45s .8s cubic-bezier(.2,1.7,.4,1) forwards}.go .hop2{animation-delay:1.5s}
+@keyframes say{to{opacity:1;transform:none}}
 .ring{position:absolute;border-radius:50%;border:2px solid #a78bfa66;box-shadow:0 0 90px #7c5cff55,inset 0 0 70px #7c5cff33}
 .box{position:absolute;padding:20px 28px;border-radius:20px;background:#1b1f42e8;border:1px solid #6d73b855;box-shadow:0 14px 40px #0007}
 .box small{display:block;font-size:19px;color:#aeb4dc;margin-bottom:5px}
@@ -26,6 +34,16 @@ h1{position:absolute;font-size:52px;font-weight:800;letter-spacing:-.5px;line-he
 </style>
 <iframe id="app"></iframe>
 <div id="tag">Sample data</div>
+
+<div class="card on" id="k-night"></div>  <!-- the film opens on the empty night -->
+
+<div class="card" id="k-hi">
+  <div class="ring" style="left:390px;top:70px;width:500px;height:500px"></div>
+  <div class="jump" style="left:215px;top:150px"><img class="girl wave" src="../source/mascot.png" style="width:430px"></div>
+  <div class="jump late" style="left:640px;top:172px"><img class="girl wave" src="../source/lookout_idle.png" style="width:460px;animation-delay:-.6s"></div>
+  <div class="say hop1" style="left:150px;top:82px;border-radius:26px 26px 6px 26px">Hi hi! 👋</div>
+  <div class="say hop2" style="left:920px;top:92px;border-radius:26px 26px 26px 6px">Hello, hello! 💙</div>
+</div>
 
 <div class="card" id="k-ask">
   <div class="ring" style="left:92px;top:104px;width:420px;height:420px"></div>
@@ -62,7 +80,7 @@ h1{position:absolute;font-size:52px;font-weight:800;letter-spacing:-.5px;line-he
 <svg id="cur" width="30" height="35" viewBox="0 0 26 30"><path d="M2 2v22l6-5 4 9 4-2-4-9h8z" fill="#fff" stroke="#111" stroke-width="2"/></svg>
 <script>
 const $=(i)=>document.getElementById(i);
-let shown=null;
+let shown=$("k-night");
 function card(id){  /* the next card fades in over the last one, so the window never shines through */
   const old=shown; shown=id?$(id):null;
   if(shown){shown.classList.add("on");requestAnimationFrame(()=>shown.classList.add("go"));}

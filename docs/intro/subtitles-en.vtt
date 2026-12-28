@@ -1,28 +1,31 @@
 WEBVTT
 
-00:00.700 --> 00:07.084
+00:00.700 --> 00:04.344
+Hi, everyone! Hello, hello! Got a minute?
+
+00:04.544 --> 00:10.927
 You called GPT-6.3 Astra. But who really answered?
 
-00:07.284 --> 00:15.432
+00:11.127 --> 00:19.276
 Codex only shows the model you picked. So our little inspector asks the server instead.
 
-00:15.632 --> 00:20.483
+00:19.476 --> 00:24.187
 Press Check, wait a moment, and there it is. All good!
 
-00:21.183 --> 00:26.545
+00:24.887 --> 00:30.249
 And if another model sneaks in? She catches it red-handed!
 
-00:27.245 --> 00:33.768
+00:30.949 --> 00:37.472
 Working with sub-agents? This map shows which model each one really got.
 
-00:34.668 --> 00:38.590
+00:38.372 --> 00:42.155
 And for the live monitor... meet the lookout!
 
-00:40.990 --> 00:46.120
+00:44.555 --> 00:49.685
 She opens a Codex window, and watches every reply while you work.
 
-00:47.520 --> 00:51.582
+00:51.085 --> 00:54.961
 And your prompts and answers? Never saved.
 
-00:51.882 --> 00:56.779
+00:55.261 --> 01:00.159
 It's free and open source, for Windows. Come and meet them on GitHub!

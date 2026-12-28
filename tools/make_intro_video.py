@@ -33,7 +33,7 @@ LINES = json.loads((ROOT / "art" / "intro" / "script.json").read_text(encoding="
 RATE = 48000
 FIRST = 0.7
 # seconds of quiet after each line (the longest voice counts)
-GAP = {"ask": .5, "server": .5, "good": 1.0, "caught": 1.0, "map": 1.2, "meet": 2.7, "watch": 1.7, "private": .6, "bye": 2.6}
+GAP = {"hi": .5, "ask": .5, "server": .5, "good": 1.0, "caught": 1.0, "map": 1.2, "meet": 2.7, "watch": 1.7, "private": .6, "bye": 2.6}
 
 
 def timeline(voices: Path) -> tuple:
@@ -111,7 +111,7 @@ def record(cues: dict, length: float, work: Path) -> list:
 
         cdp.on("Page.screencastFrame", on_frame)
         cdp.send("Page.startScreencast", {"format": "jpeg", "quality": 93, "maxWidth": 1920, "maxHeight": 1080})
-        page.evaluate("card('k-ask')")
+        page.evaluate("card('k-hi')")
         began = time.time()
 
         def until(t):
@@ -150,6 +150,8 @@ def record(cues: dict, length: float, work: Path) -> list:
 
         at = {name: start for name, (start, _) in cues.items()}
         page.evaluate("p => cur(...p)", pos)
+        sounds.append((0.35, "hello"))
+        until(at["ask"] - 0.3); page.evaluate("card('k-ask')")
         until(at["server"] - 0.3); page.evaluate("card('k-server')")
         until(at["good"] - 0.7); page.evaluate("card(''); cam(1.06)")
         until(at["good"] - 0.1); click("#c-cta")
@@ -203,6 +205,8 @@ def effect(name: str) -> np.ndarray:
 
     if name == "good":
         return chain((784, 988, 1319), .085, 7, .05)
+    if name == "hello":
+        return chain((659, 784, 1047, 1319), .11, 7, .045)
     if name == "bad":
         return chain((523, 392), .13, 8, .06)
     noise = np.random.default_rng(3).standard_normal(int(.12 * RATE))
@@ -254,7 +258,7 @@ def stills(cues: dict, length: float, work: Path) -> None:
     size, fps, pictures = (800, 450), 12, []
     label = f"Watch with sound  {int(length // 60)}:{int(length % 60):02d}"
     font = ImageFont.truetype("C:/Windows/Fonts/seguisb.ttf", 19)
-    for start, seconds in ((at["ask"] + 2.2, 1.8), (at["caught"] + 1.2, 2.2), (at["map"] + 2.4, 2.4),
+    for start, seconds in ((at["hi"] + .9, 2.0), (at["ask"] + 2.2, 1.6), (at["caught"] + 1.2, 2.2), (at["map"] + 2.4, 2.4),
                            (at["meet"] + 1.0, 4.6), (at["watch"] + 1.2, 2.0), (at["bye"] + 3.0, 2.0)):
         raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", f"{start:.2f}", "-t", f"{seconds}", "-i", film, "-vf",
                               f"fps={fps},scale={size[0]}:{size[1]}:flags=lanczos", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
