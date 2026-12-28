@@ -66,8 +66,9 @@ itself, so the animation is kept once. `tools/make_screenshots.py` renders
 the `docs/screenshot*.png` images from `--fake` sample data with headless Edge. `docs/social-preview.png` is
 the repository's social preview card (1280x640), rendered by `tools/make_social_preview.py` with
 headless Edge; GitHub has no API for it, so it is uploaded by hand under Settings > General >
-Social preview. `docs/mascot-moods.png`, the four moods side by side for release notes, is drawn by
-`tools/make_mood_sheet.py`.
+Social preview. For release notes, `tools/make_mood_sheet.py` draws each character's moods side by side
+(`docs/mascot-moods.png`, `docs/lookout-moods.png`) and `tools/make_guard_preview.py` records the lookout
+taking over the watch (`docs/guard-change.webp`).
 
 The window's words live in `codex_routing_webtext.py` (Korean and English). The fallback tkinter
 window keeps its own strings in `codex_routing_detector_gui.py`.
