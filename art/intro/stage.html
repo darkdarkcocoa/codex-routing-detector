@@ -16,7 +16,9 @@ body{width:1280px;height:720px;overflow:hidden;background:#0d1024;color:#f4f5ff;
 .jump .girl{position:static;transform-origin:50% 100%}.wave{animation:wave 1.1s ease-in-out infinite}
 @keyframes wave{0%,100%{transform:rotate(-2.4deg)}50%{transform:rotate(2.4deg) translateY(-8px)}}
 .say{position:absolute;padding:14px 26px;background:#fff;color:#1d2450;font-size:31px;font-weight:800;box-shadow:0 14px 34px #0008;opacity:0;transform:scale(.4)}
-.go .say{animation:say .45s .8s cubic-bezier(.2,1.7,.4,1) forwards}.go .hop2{animation-delay:1.5s}
+.go .say{animation:say .45s .8s cubic-bezier(.2,1.7,.4,1) forwards}.go .hop2{animation-delay:1.5s}.go .hop3{animation-delay:5.9s}
+.go .hop1{animation:say .45s .8s cubic-bezier(.2,1.7,.4,1) forwards,unsay .2s 5.7s forwards}
+@keyframes unsay{to{opacity:0;transform:scale(.6)}}
 @keyframes say{to{opacity:1;transform:none}}
 .ring{position:absolute;border-radius:50%;border:2px solid #a78bfa66;box-shadow:0 0 90px #7c5cff55,inset 0 0 70px #7c5cff33}
 .box{position:absolute;padding:20px 28px;border-radius:20px;background:#1b1f42e8;border:1px solid #6d73b855;box-shadow:0 14px 40px #0007}
@@ -42,6 +44,7 @@ h1{position:absolute;font-size:52px;font-weight:800;letter-spacing:-.5px;line-he
   <div class="jump" style="left:215px;top:150px"><img class="girl wave" src="../source/mascot.png" style="width:430px"></div>
   <div class="jump late" style="left:640px;top:172px"><img class="girl wave" src="../source/lookout_idle.png" style="width:460px;animation-delay:-.6s"></div>
   <div class="say hop1" style="left:150px;top:82px;border-radius:26px 26px 6px 26px">Hi hi! 👋</div>
+  <div class="say hop3" style="left:62px;top:82px;border-radius:26px 26px 6px 26px">Pretty please? 🥺</div>
   <div class="say hop2" style="left:920px;top:92px;border-radius:26px 26px 26px 6px">Hello, hello! 💙</div>
 </div>
 
