@@ -28,20 +28,8 @@
 
 <p align="center">
   <a href="https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=ko"><img src="docs/intro/preview.webp" width="800" alt="1분 소개 영상 보기: 수사관이 검사하고, 항해 캐릭터가 라이브 모니터를 이어받아요"></a><br>
-  <sub>🎬 <b>1분 소개 영상</b> · 그림을 누르면 소리와 함께 볼 수 있어요</sub>
+  <sub>🎬 <b>1분 소개 영상</b> · 그림을 누르면 소리와 함께 볼 수 있어요<br>🎙️ 음성 English, 日本語, 中文 · 💬 자막 한국어, English, 日本語, 中文</sub>
 </p>
-
-<div align="center">
-
-| 🎙️ 음성 \ 💬 자막 | 한국어 | English | 日本語 | 中文 |
-|:-:|:-:|:-:|:-:|:-:|
-| **English** | [▶ 한국어](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=ko) | [▶ English](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=en) | [▶ 日本語](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=ja) | [▶ 中文](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=zh) |
-| **日本語** | [▶ 한국어](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=ja&sub=ko) | [▶ English](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=ja&sub=en) | [▶ 日本語](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=ja&sub=ja) | [▶ 中文](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=ja&sub=zh) |
-| **中文** | [▶ 한국어](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=zh&sub=ko) | [▶ English](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=zh&sub=en) | [▶ 日本語](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=zh&sub=ja) | [▶ 中文](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=zh&sub=zh) |
-
-<sub>보는 도중에도 플레이어 아래에서 음성과 자막을 바꿀 수 있어요.</sub>
-
-</div>
 
 ## ✨ 이런 걸 해요
 

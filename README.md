@@ -28,20 +28,8 @@
 
 <p align="center">
   <a href="https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=ko"><img src="docs/intro/preview.webp" width="800" alt="Watch the one-minute tour: the inspector checks, then the lookout takes over the live monitor"></a><br>
-  <sub>🎬 <b>The one-minute tour</b> · click the picture to watch it with sound</sub>
+  <sub>🎬 <b>The one-minute tour</b> · click to watch with sound<br>🎙️ English, 日本語, 中文 voices · 💬 한국어, English, 日本語, 中文 subtitles</sub>
 </p>
-
-<div align="center">
-
-| 🎙️ Voice \ 💬 Subtitles | 한국어 | English | 日本語 | 中文 |
-|:-:|:-:|:-:|:-:|:-:|
-| **English** | [▶ 한국어](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=ko) | [▶ English](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=en) | [▶ 日本語](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=ja) | [▶ 中文](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=zh) |
-| **日本語** | [▶ 한국어](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=ja&sub=ko) | [▶ English](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=ja&sub=en) | [▶ 日本語](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=ja&sub=ja) | [▶ 中文](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=ja&sub=zh) |
-| **中文** | [▶ 한국어](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=zh&sub=ko) | [▶ English](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=zh&sub=en) | [▶ 日本語](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=zh&sub=ja) | [▶ 中文](https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=zh&sub=zh) |
-
-<sub>You can also switch both under the player while it plays.</sub>
-
-</div>
 
 ## ✨ What it does
 
