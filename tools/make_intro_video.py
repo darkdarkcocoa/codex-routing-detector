@@ -3,7 +3,7 @@
 
 Usage: python tools/make_intro_video.py VOICES [--work DIR [--mux-only]]
 
-VOICES is a folder with one 48 kHz WAV per line and language, `<en|ja>_<line id>.wav`, read from
+VOICES is a folder with one 48 kHz WAV per line and language, `<en|ja|zh>_<line id>.wav`, read from
 art/intro/script.json (see art/README.md; the voice files are not in the repository).
 The picture is the window's own page in --fake mode, inside art/intro/stage.html, recorded in headless
 Edge: sample data only, nothing is sent anywhere. All voices share one picture, so every line starts
@@ -28,7 +28,7 @@ import soundfile as sf
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 OUT = ROOT / "docs" / "intro"
-VOICES, SUBS = ("en", "ja"), ("ko", "en", "ja")
+VOICES, SUBS = ("en", "ja", "zh"), ("ko", "en", "ja", "zh")
 LINES = json.loads((ROOT / "art" / "intro" / "script.json").read_text(encoding="utf-8"))
 RATE = 48000
 FIRST = 0.7

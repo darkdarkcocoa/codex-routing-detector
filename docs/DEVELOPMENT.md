@@ -72,7 +72,7 @@ taking over the watch (`docs/guard-change.webp`).
 
 The one-minute tour lives in `docs/intro/`, served by GitHub Pages from `docs/` on `main`: `index.html` is a
 player with a choice of voice (one film per voice) and subtitles (one `.vtt` per language), and
-`?voice=en|ja&sub=ko|en|ja|off` picks both from a link, as the READMEs do. A GitHub README cannot hold such a
+`?voice=en|ja|zh&sub=ko|en|ja|zh|off` picks both from a link, as the READMEs do. A GitHub README cannot hold such a
 player, so it shows `preview.webp` and links there. `tools/make_intro_video.py` makes the films, the subtitles and
 the pictures from `art/intro/` (see `art/README.md`). To look at the page, use a server that answers range requests;
 `python -m http.server` does not, and the film then cannot be sought.

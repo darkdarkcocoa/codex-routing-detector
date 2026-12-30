@@ -877,7 +877,7 @@ class MascotPictures(WebUiBase):
         self.assertGreaterEqual(len(copies), 5)
         for path, key in copies.items():
             self.assertEqual((root / path).read_bytes(), base64.b64decode(assets.IMAGES[key]), path)
-        for readme in ("README.md", "README.ko.md"):
+        for readme in ("README.md", "README.ko.md", "README.zh-CN.md"):
             text = (root / readme).read_text(encoding="utf-8")
             self.assertIn('src="art/source/mascot_anim.webp"', text)
             self.assertIn('srcset="docs/mascot.png"', text)

@@ -23,12 +23,13 @@
   <a href="https://github.com/darkdarkcocoa/codex-routing-detector/releases/latest"><b>⬇️ Download</b></a> ·
   <a href="https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=en">🎬 Watch the tour</a> ·
   <a href="README.ko.md">🇰🇷 한국어</a> ·
+  <a href="README.zh-CN.md">🇨🇳 简体中文</a> ·
   <a href="#faq">💬 FAQ</a>
 </p>
 
 <p align="center">
   <a href="https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=ko"><img src="docs/intro/preview.webp" width="800" alt="Watch the one-minute tour: the inspector checks, then the lookout takes over the live monitor"></a><br>
-  <sub>🎬 <b>The one-minute tour</b> · click to watch with sound<br>🎙️ English, 日本語 voices · 💬 한국어, English, 日本語 subtitles</sub>
+  <sub>🎬 <b>The one-minute tour</b> · click to watch with sound<br>🎙️ English, 日本語, 中文 voices · 💬 한국어, English, 日本語, 中文 subtitles</sub>
 </p>
 
 ## ✨ What it does

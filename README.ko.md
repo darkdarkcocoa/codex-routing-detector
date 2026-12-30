@@ -23,12 +23,13 @@
   <a href="https://github.com/darkdarkcocoa/codex-routing-detector/releases/latest"><b>⬇️ 다운로드</b></a> ·
   <a href="https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=ko">🎬 소개 영상</a> ·
   <a href="README.md">🇺🇸 English</a> ·
+  <a href="README.zh-CN.md">🇨🇳 简体中文</a> ·
   <a href="#faq">💬 자주 묻는 질문</a>
 </p>
 
 <p align="center">
   <a href="https://darkdarkcocoa.github.io/codex-routing-detector/intro/?voice=en&sub=ko"><img src="docs/intro/preview.webp" width="800" alt="1분 소개 영상 보기: 수사관이 검사하고, 항해 캐릭터가 라이브 모니터를 이어받아요"></a><br>
-  <sub>🎬 <b>1분 소개 영상</b> · 그림을 누르면 소리와 함께 볼 수 있어요<br>🎙️ 음성 English, 日本語 · 💬 자막 한국어, English, 日本語</sub>
+  <sub>🎬 <b>1분 소개 영상</b> · 그림을 누르면 소리와 함께 볼 수 있어요<br>🎙️ 음성 English, 日本語, 中文 · 💬 자막 한국어, English, 日本語, 中文</sub>
 </p>
 
 ## ✨ 이런 걸 해요
